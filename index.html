@@ -270,13 +270,19 @@ main.wrap{padding-top:10px}
 .auMail .auBox{justify-content:flex-start}.auMail .ioIn{text-align:left!important;color:var(--ink)}.auBox select{max-width:none;flex:none;color:var(--ink)}
 
 /* plan du jour, plein écran, accroché au défilement */
-/* Mes places : deux « pages » avec butée. Page 1 = liste/calendrier (défilement libre), terminée par « Plan de la BU » ;
-   on glisse encore vers le bas → le plan occupe tout l'écran ; en remontant on retombe avec « Plan de la BU » en bas de l'écran. */
-html.snap:has(#pAccueil:not([hidden])){scroll-snap-type:y mandatory}
-.pageA{scroll-snap-align:start;scroll-margin-top:400px;display:flex;flex-direction:column;gap:inherit}
-.pageA>.versPlan{margin-top:auto;scroll-snap-align:end;scroll-margin-bottom:calc(72px + env(safe-area-inset-bottom))}
+/* Mes places : écran 1 (liste/calendrier, défilement normal, s'arrête sur « Plan de la BU ») et écran 2 (plan) qui glisse par-dessus */
+.pageA{display:flex;flex-direction:column;gap:inherit}
 .planLive .svn{fill:light-dark(#8a9bb0,#6f86a6);font:600 15px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.planJ{scroll-snap-align:start;scroll-snap-stop:always;min-height:calc(100dvh - 10px);display:grid;align-content:start;gap:10px;padding-top:12px;scroll-margin-top:0}
+main.wrap{transition:transform .5s cubic-bezier(.6,0,.2,1),opacity .5s}
+html.surPlan,html.surPlan body{overflow:hidden;overscroll-behavior:none}
+html.surPlan main.wrap{transform:translateY(-30vh);opacity:.4}
+html.surPlan .fab{opacity:0;pointer-events:none}
+.fab{transition:opacity .3s}
+.planHaut{border:0;background:none;color:var(--mute);font:600 15px Inter,sans-serif;display:flex;align-items:center;gap:6px;padding:4px 4px 0;justify-self:start}
+.planHaut span{font-size:20px;line-height:1}
+.planJ{position:fixed;inset:0;z-index:15;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg);
+  transform:translateY(100%);visibility:hidden;transition:transform .5s cubic-bezier(.6,0,.2,1),visibility 0s .5s;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,calc(50% - 304px)) calc(90px + env(safe-area-inset-bottom));box-sizing:border-box;display:grid;align-content:start;gap:10px}
 .versPlan{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;display:grid;justify-items:center;gap:0;margin-top:18px;padding:8px}
 .versPlan span{font-size:22px;line-height:.8;animation:rebond 1.6s infinite}
 @keyframes rebond{50%{transform:translateY(4px)}}
@@ -303,6 +309,11 @@ html.snap:has(#pAccueil:not([hidden])){scroll-snap-type:y mandatory}
 .avEmo{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:22px}
 .pageA>.versPlan{display:flex;align-items:center;gap:6px;align-self:flex-start;padding:10px 4px;font-size:15px}
 .pageA>.versPlan span{font-size:20px}
+html.surPlan .planJ{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.6,0,.2,1),visibility 0s}
+html:has(#pAccueil:not([hidden])) main.wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.pageA>.versPlan{min-height:58px}
+.pageA>.versPlan{margin-top:auto}
+html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 </style>
 </head>
 <body>
@@ -337,6 +348,7 @@ html.snap:has(#pAccueil:not([hidden])){scroll-snap-type:y mandatory}
     <button type="button" class="versPlan" id="versPlan">Plan de la BU <span>⌄</span></button>
     </div>
     <div id="planJ" class="planJ">
+      <button type="button" class="planHaut" id="planHaut" aria-label="Revenir à mes places"><span>⌃</span> Mes places</button>
       <div class="planJT"><b>À la BU aujourd'hui</b><span id="planJH"></span></div>
       <div class="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div>
       <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
@@ -680,19 +692,52 @@ function rendrePlanJour() {
     const k = num + (mn(g.debut) <= now ? "a" : "b"); if (pris.has(num) && mn(g.debut) > now) continue; pris.add(num);
     pions.push(avatarSvg(g.av, g.nom, st.x + st.w / 2, st.y + 17, 24, `${mn(g.debut) > now ? "plus" : ""}${g.moi ? " moi" : ""}`));
   }
-  caleSnap();
+  calePage();
   $("planL").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text>${tables}${seats}${pions.join("")}`;
   $("planJL").innerHTML = vis.length ? `<div class="ioG">${vis.map(g => `<div class="ioR planP${mn(g.debut) > now ? " plus" : ""}">${avatarHtml(g.av, g.nom, g.moi ? "moi" : "")}<span style="flex:1">${esc(g.moi ? `${g.nom} (toi)` : g.nom)}<small>place ${esc(nomCourt(g.place))} · ${hh(g.debut)}–${hh(g.fin)}${mn(g.debut) > now ? " · arrive plus tard" : ""}</small></span></div>`).join("")}</div>`
     : `<div class="ioF" style="text-align:center">Aucune réservation en cours ou à venir aujourd'hui.</div>`;
 }
-// la page 1 de « Mes places » remplit tout l'écran : « Plan de la BU » tombe pile au-dessus de la barre du bas
-function caleSnap() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) return;
-  const nav = document.querySelector(".nav")?.offsetHeight || 72;
-  pa.style.minHeight = Math.max(0, innerHeight - (pa.getBoundingClientRect().top + scrollY) - nav) + "px";
-  $("versPlan").style.scrollMarginBottom = nav + "px";
-  if (!caleSnap.fait) { caleSnap.fait = true; setTimeout(() => { scrollTo({top: 0}); document.documentElement.classList.add("snap"); }, 400); } }
-addEventListener("resize", caleSnap);
-$("versPlan").addEventListener("click", () => $("planJ").scrollIntoView({behavior: "smooth", block: "start"}));
+// ---- « Mes places » en deux écrans, comme le dashboard : la page 1 s'arrête net sur « Plan de la BU » (fin de page) ;
+// un NOUVEAU geste vers le bas, commencé en bas de page, fait glisser le plan par-dessus. En haut du plan, un geste vers le haut ramène.
+function calePage() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) return;
+  const nav = $("nav")?.offsetHeight || 72;
+  pa.style.minHeight = Math.max(0, innerHeight - (pa.getBoundingClientRect().top + scrollY) - nav - 8) + "px"; }
+addEventListener("resize", calePage);
+const planEl = $("planJ"); document.body.appendChild(planEl); // hors de <main> : écran fixe indépendant
+let surPlan = false, planOcc = false, planSeq = 0;
+function voirPlan(v) {
+  v = !!v && page === "acc"; if (v === surPlan) return;
+  surPlan = v; planOcc = true; const my = ++planSeq; setTimeout(() => { if (my === planSeq) planOcc = false; }, 520);
+  if (v) planEl.scrollTop = 0;
+  document.documentElement.classList.toggle("surPlan", v);
+}
+const basDePage = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+const hautDuPlan = () => planEl.scrollTop <= 1;
+const bloque = () => page !== "acc" || document.querySelector("dialog[open], .feuille.ouverte, #det:not([hidden])");
+let g0 = null;
+addEventListener("touchstart", e => {
+  g0 = null; if (bloque() || e.touches.length > 1) return;
+  const t = e.target; if (t.closest && t.closest("input,textarea,select")) return;
+  g0 = {x: e.touches[0].clientX, y: e.touches[0].clientY, bas: !surPlan && basDePage(), haut: surPlan && hautDuPlan()};
+}, {passive: true});
+addEventListener("touchmove", e => {
+  if (!g0) return;
+  const dy = g0.y - e.touches[0].clientY, dx = g0.x - e.touches[0].clientX;
+  if (Math.abs(dx) > Math.abs(dy)) return;
+  if ((dy > 0 && g0.bas) || (dy < 0 && g0.haut)) { if (e.cancelable) e.preventDefault(); if (Math.abs(dy) > 28) { const v = dy > 0; g0 = null; voirPlan(v); } }
+}, {passive: false});
+addEventListener("touchend", () => { g0 = null; });
+let mDer = 0, mDir = 0, mGeste = null;
+addEventListener("wheel", e => {
+  if (bloque() || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+  const now = Date.now(), d = Math.sign(e.deltaY), neuf = now - mDer > 200 || (d && d !== mDir); mDer = now; if (d) mDir = d;
+  if (planOcc) { e.preventDefault(); return; }
+  if (neuf) mGeste = {bas: !surPlan && basDePage(), haut: surPlan && hautDuPlan(), fait: false};
+  if (!mGeste || mGeste.fait || !d) return;
+  if ((d > 0 && mGeste.bas) || (d < 0 && mGeste.haut)) { e.preventDefault(); mGeste.fait = true; voirPlan(d > 0); }
+}, {passive: false});
+$("versPlan").addEventListener("click", () => voirPlan(true));
+$("planHaut").addEventListener("click", () => voirPlan(false));
 
 function rendreAlertes() {
   const r = data.reglages, A = auj(), al = [];
@@ -1001,7 +1046,7 @@ $("agN").onclick = async () => { if (!confirm("Créer un nouveau lien ? Les agen
 
 $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
-function allerA(p) { page = p; if (data) rendre(); scrollTo({top: 0}); }
+function allerA(p) { if (p !== "acc") voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0}); }
 $("tAcc").addEventListener("click", () => allerA("acc"));
 $("tRegl").addEventListener("click", () => allerA("regl"));
 $("tShot").addEventListener("click", () => allerA("shot"));
