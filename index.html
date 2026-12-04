@@ -21,267 +21,284 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 </script>
 <style>
 /* VOICE: calm, sure of itself, a study companion that does the boring part.
-   IDEA: the reading-room seat ticket: pick days, a time, a seat on the room plan, done.
-   PICTURE: the redrawn floor plan, large, seats lighting up in sky blue with an orange rank badge.
-   COLOUR and TYPE: ink navy band, white sheets, sky blue for choices, one orange accent; Outfit titles, Inter text.
-   LAYOUT: navy band with tabs and the robot switch; left column calendar or today's timeline; right column the composer. */
+   LAYOUT: one home list « Mes places » (what is booked, what waits, what needs you), one « ＋ Réserver » sheet in 3 steps, grouped settings.
+   COLOUR and TYPE: ink navy band, white cards, sky blue for choices, one orange accent; Outfit titles, Inter text. */
 :root{color-scheme:light dark;
 --bg:light-dark(#eef2f7,#08111e);--sheet:light-dark(#ffffff,#101e33);--ink:light-dark(#0f1f36,#e9eff7);--mute:light-dark(#5b6b7f,#9aabc0);
 --line:light-dark(#dbe3ec,#1f3352);--soft:light-dark(#f4f7fb,#0c1829);--navy:#0f1f36;--sky:#4fb3e8;--skyd:light-dark(#1d7fb8,#7cc6f0);--acc:#ff7a1a;
---ok:light-dark(#17824a,#4cc985);--ko:light-dark(#c2362f,#ff8a80);--sim:light-dark(#6b4fbf,#b9a4ff);--part:light-dark(#c46a00,#ffb15c);
+--ok:light-dark(#17824a,#4cc985);--ko:light-dark(#c2362f,#ff8a80);--sim:light-dark(#6b4fbf,#b9a4ff);--warn:light-dark(#b45c00,#ffb15c);
+--okbg:light-dark(#e3f6ea,#123524);--kobg:light-dark(#fde8e8,#3a1512);--simbg:light-dark(#efeafd,#241c45);--warnbg:light-dark(#fff0e0,#33210c);--skybg:light-dark(#e6f3fb,#0f2a40);
 --room:light-dark(#e9f1f7,#0d1a2c);--table:light-dark(#d3dfea,#1a3050);--selbg:light-dark(#0f1f36,#4fb3e8);--selink:light-dark(#fff,#06223a)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.15;text-wrap:balance}
 button,select,input{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.top{background:var(--navy);color:#fff;padding:24px max(4vw,16px) 0}
-.topin{max-width:1280px;margin:auto;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
-.top h1{font-size:clamp(26px,4vw,40px);font-weight:700}
-.top p{margin:6px 0 0;color:#b9c8da;max-width:56ch}
-.robot{display:flex;align-items:center;gap:14px;background:#ffffff12;border:1px solid #ffffff24;border-radius:16px;padding:12px 16px}
-.robot b{display:block;font-family:Outfit,Inter,sans-serif;font-size:18px}.robot small{color:#b9c8da;font-size:13px}
-.tabs{max-width:1280px;margin:20px auto 0;display:flex;gap:6px}
-.tab{border:0;background:transparent;color:#b9c8da;font-family:Outfit,Inter,sans-serif;font-weight:600;font-size:17px;padding:12px 18px;border-radius:14px 14px 0 0;min-height:48px}
-.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
-.tab .pastille{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:var(--acc);color:#2a1100;font-size:13px;margin-left:6px}
-.sw{position:relative;width:54px;height:32px;flex:none;border:0;border-radius:99px;background:#ffffff33;padding:0;transition:background .2s}
-.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0005}
-.sw[aria-checked=true]{background:var(--sky)}.sw[aria-checked=true]::after{transform:translateX(22px)}
-.sw.light{background:light-dark(#c9d4e0,#2a4163)}.sw.light[aria-checked=true]{background:var(--sky)}
-#cnx{max-width:1280px;margin:20px auto 0;padding:0 max(4vw,16px)}
-#cnx .box{background:light-dark(#fdecea,#3a1512);border:1px solid light-dark(#f5b8b2,#6b2620);border-radius:16px;padding:14px 18px}
-main{max-width:1280px;margin:20px auto 0;padding:0 max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:20px;align-items:start}
-@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}.col{display:contents}#compo{order:3}#regl{order:4}#jrn{order:5}}
-.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 24px light-dark(#0f1f3612,#0006)}
-.col{display:grid;gap:20px}
-.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.nav h2{font-size:22px;text-transform:capitalize}
-.ico{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:20px}
-.multi{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
-.multi b{font-weight:600}
+[hidden]{display:none!important}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+/* en-tête */
+.top{background:var(--navy);color:#fff;padding:max(18px,env(safe-area-inset-top)) 0 16px}
+.top h1{font-size:24px;font-weight:700}
+.etat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:13.5px;color:#b9c8da;background:none;border:0;padding:0;text-align:left}
+.pill{border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.p-on{background:#1f9d5533;color:#7be3a6}.p-off{background:#ffffff1f;color:#d4deea}.p-test{background:#ff7a1a33;color:#ffb27a}
+/* pages */
+main{padding-top:14px;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.page{display:grid;gap:12px}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 18px light-dark(#0f1f360d,#0005)}
+.alerte{display:grid;gap:4px;border-radius:18px;padding:14px 16px;border:1px solid}
+.alerte b{font-family:Outfit,Inter,sans-serif;font-size:17px}
+.alerte p{margin:0;font-size:14px;color:var(--mute)}
+.alerte.compact{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px}.alerte.compact p{flex:1;font-size:13.5px}.alerte.compact b{font-size:14px}.alerte.compact .btn{min-height:36px;padding:0 12px;font-size:14px;flex:none}
+.alerte .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.alerte .acts .btn{min-height:40px}
+.a-warn{background:var(--warnbg);border-color:light-dark(#f6c58f,#5a3416)}
+.a-info{background:var(--skybg);border-color:light-dark(#b7dcf2,#1d4566)}
+.a-ko{background:var(--kobg);border-color:light-dark(#f5b8b2,#6b2620)}
+.a-sim{background:var(--simbg);border-color:light-dark(#d6cbf7,#3d3270)}
+.jour{font:600 12.5px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:8px 4px -4px}
+.liste{list-style:none;margin:0;padding:0}
+.ligneR{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 0;border-top:1px solid var(--line)}
+.ligneR:first-child{border-top:0}
+.ligneR .h{font:700 19px Outfit,Inter,sans-serif;white-space:nowrap}
+.ligneR .s{font-size:13px;color:var(--mute);margin-top:1px}
+.ligneR .st{margin-left:auto}
+.st{font-size:12.5px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap;flex:none}
+.s-ok{background:var(--okbg);color:var(--ok)}.s-wait{background:var(--skybg);color:var(--skyd)}.s-warn{background:var(--warnbg);color:var(--warn)}.s-ko{background:var(--kobg);color:var(--ko)}.s-sim{background:var(--simbg);color:var(--sim)}
+.chev{color:var(--mute);font-size:20px;margin-left:2px}
+.vide{text-align:center;color:var(--mute);padding:28px 16px;border:1.5px dashed var(--line);border-radius:18px;font-size:15px}
+.vide b{display:block;color:var(--ink);font-family:Outfit,Inter,sans-serif;font-size:18px;margin-bottom:4px}
+/* boutons */
+.btn{min-height:44px;border-radius:12px;border:0;background:var(--selbg);color:var(--selink);font-weight:600;padding:0 16px}
+.btn.acc{background:var(--acc);color:#2a1100}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--ko);border:1px solid light-dark(#f5b8b2,#6b2620)}
+.btn.big{width:100%;min-height:56px;border-radius:14px;font:700 18px Outfit,Inter,sans-serif}
+.btn:disabled{opacity:.5;cursor:default}
+.fab{position:fixed;z-index:21;right:max(16px,calc(50% - 304px));bottom:calc(84px + env(safe-area-inset-bottom));min-height:56px;border:0;border-radius:18px;background:var(--acc);color:#2a1100;font:700 18px Outfit,Inter,sans-serif;padding:0 22px;box-shadow:0 8px 22px #ff7a1a66}
+/* barre du bas */
+.nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;background:light-dark(#ffffffee,#0c1829ee);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tab{flex:0 1 200px;display:grid;justify-items:center;gap:2px;border:0;background:none;border-radius:12px;padding:6px 4px;min-height:54px;font:600 12.5px Inter,sans-serif;color:var(--mute);position:relative}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--skyd)}
+.tab .pastille{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;padding:0 5px;border-radius:99px;background:var(--acc);color:#2a1100;font-size:11px}
+/* feuilles (bottom sheets) */
+.voile{position:fixed;inset:0;z-index:40;background:#0f1f3666;display:flex;align-items:flex-end;justify-content:center;animation:fond .15s}
+.feuille{background:var(--sheet);width:100%;max-width:640px;max-height:94dvh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0f1f3630;animation:monte .2s ease-out;overscroll-behavior:contain}
+@media(min-width:700px){.voile{align-items:center}.feuille{border-radius:24px;max-height:90dvh}}
+@keyframes monte{from{transform:translateY(40px);opacity:.6}}@keyframes fond{from{opacity:0}}
+.poignee{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-10px;background:var(--sheet);padding:6px 0 10px;z-index:2}
+.poignee h2{font-size:21px}
+.fermer{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);font-size:20px;color:var(--mute)}
+.etape{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.etape:first-of-type{border-top:0;padding-top:4px}
+.etape h3{display:flex;align-items:baseline;gap:10px;font-size:18px}
+.etape h3 i{font-style:normal;background:var(--selbg);color:var(--selink);border-radius:999px;width:24px;height:24px;display:inline-grid;place-items:center;font:600 13px Inter,sans-serif;flex:none;transform:translateY(-1px)}
+.etape h3 small{font:400 13px Inter,sans-serif;color:var(--mute)}
+/* calendrier */
+.mois{display:flex;align-items:center;justify-content:space-between}
+.mois b{font-family:Outfit,Inter,sans-serif;font-size:17px;text-transform:capitalize}
+.ico{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:18px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
-.dow{font-size:12px;color:var(--mute);font-weight:700;border:0;background:transparent;padding:6px 0;border-radius:8px}
-.dow.clic{cursor:pointer;color:var(--skyd)}.dow.clic:hover{background:var(--soft)}
-.j{aspect-ratio:1;min-height:40px;border:0;border-radius:12px;background:transparent;display:grid;place-content:center;gap:3px;font-weight:600;font-size:15px;position:relative}
+.dow{font-size:12px;color:var(--skyd);font-weight:700;border:0;background:transparent;padding:4px 0;border-radius:8px}
+.j{height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-content:center;gap:2px;font-weight:600;font-size:15px;position:relative}
 .j:hover{background:var(--soft)}
-.j.hors{opacity:.3}.j.passe{color:var(--mute);opacity:.6}
+.j.hors{opacity:.3}.j:disabled{color:var(--mute);opacity:.45;cursor:default;background:none}
 .j.auj{box-shadow:inset 0 0 0 2px var(--acc)}
-.j.sel{background:var(--selbg);color:var(--selink)}
-.j.coche{background:var(--sky);color:#06223a}
-.j.coche::after{content:"✓";position:absolute;top:2px;right:5px;font-size:11px}
-.dots{display:flex;gap:3px;justify-content:center;height:6px}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--c)}
-.j.sel .dot,.j.coche .dot{box-shadow:0 0 0 1.5px var(--selink)}
-.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--mute)}
-.leg span{display:flex;align-items:center;gap:6px}
-.leg span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.dayh h2{font-size:22px;margin-bottom:4px}
-.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
-.note{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px;background:light-dark(#fff3e8,#2c1a0c);border:1px solid light-dark(#ffd7b8,#5a3416)}
-.note button{margin-top:10px}
-.slots{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.slot{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:12px 14px;background:var(--soft)}
-.slot .l1{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.slot .t{font-family:Outfit,Inter,sans-serif;font-size:20px;font-weight:600;white-space:nowrap}
-.badge{font-size:12px;font-weight:600;border-radius:99px;padding:3px 9px;background:var(--c);color:#fff;white-space:nowrap}
-.slot .d{font-size:13px;color:var(--mute);margin-top:4px}
-.slot .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.barre{position:relative;height:14px;border-radius:99px;background:light-dark(#e2e9f1,#1a2c46);margin:10px 0 4px;overflow:hidden}
-.barre i{position:absolute;top:0;bottom:0;background:var(--ok);border-radius:99px}
-.barre i.sim{background:var(--sim)}
-.barre b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
-.morceaux{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.morceau{font-size:12px;background:var(--sheet);border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap}
-.mini{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--sheet);padding:0 12px;font-size:13px;font-weight:600}
-.mini.on{background:var(--acc);border-color:var(--acc);color:#2a1100}
-.vide{color:var(--mute);font-size:14px;padding:18px;text-align:center;border:1.5px dashed var(--line);border-radius:12px;list-style:none}
-.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;padding:18px 0;border-top:1px solid var(--line)}
-.step:first-of-type{border-top:0;padding-top:8px}
-.num{width:34px;height:34px;border-radius:50%;background:var(--selbg);color:var(--selink);display:grid;place-content:center;font-family:Outfit,Inter,sans-serif;font-weight:700}
-.step h3{font-size:19px;align-self:center}
-.step>.body{grid-column:2}
-.presets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.j.coche{background:var(--selbg);color:var(--selink)}
+.dots{display:flex;gap:3px;justify-content:center;height:5px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--skyd)}
+.j.coche .dot{background:var(--selink)}
+/* puces */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:42px;border-radius:99px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223a}
 .chip small{font-weight:400;opacity:.8}
 .hrow{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
-select,input[type=text],input[type=email],input[type=url],input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:16px;color:var(--ink)}
+select,input[type=text],input[type=email],input[type=url]{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:16px;color:var(--ink);width:100%}
+.hrow select{width:auto}
 .duree{font-size:14px;color:var(--mute);padding-bottom:12px;white-space:nowrap}
-.choix{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:36px;align-items:center}
+.recap{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+.recap b{font-weight:600}
+.opt{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
+.opt b{display:block;font-size:15px}.opt small{color:var(--mute);font-size:13px;display:block}
+/* interrupteurs */
+.sw{position:relative;width:52px;height:32px;flex:none;border:0;border-radius:99px;background:light-dark(#c9d4e0,#2a4163);padding:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0005}
+.sw[aria-checked=true]{background:var(--sky)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+/* plan */
+.choix{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;align-items:center}
 .pick{display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:var(--sky);color:#06223a;font-weight:700;padding:4px 10px 4px 4px;font-size:14px;border:0;min-height:36px}
 .pick i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#2a1100;display:grid;place-content:center;font-size:12px}
 .pick span{opacity:.6}
-.planwrap{overflow-x:auto;border-radius:14px;background:var(--room);border:1px solid var(--line)}
-.plan{display:block;width:100%;min-width:640px;height:auto}
+.planwrap{overflow:auto;border-radius:14px;background:var(--room);border:1px solid var(--line);max-height:56dvh}
+.plan{display:block;width:100%;min-width:620px;height:auto}
 .plan .salle{fill:var(--room);stroke:var(--ink);stroke-width:3}
 .plan .lbl{fill:var(--mute);font:600 22px Outfit,Inter,sans-serif;text-anchor:middle}
 .plan .table{fill:var(--table)}
 .siege{cursor:pointer}
 .siege rect{fill:var(--sheet);stroke:light-dark(#a8b7c8,#3a5578);stroke-width:1.5}
 .siege text{font:500 15px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.siege:hover rect{stroke:var(--skyd);stroke-width:3}
 .siege.choisi rect{fill:var(--sky);stroke:#06223a}
 .siege.choisi text{fill:#06223a;font-weight:700}
 .siege.absent{cursor:not-allowed}.siege.absent rect{fill:transparent;stroke-dasharray:4 3}.siege.absent text{fill:var(--mute)}
 .siege:focus-visible{outline:none}.siege:focus-visible rect{stroke:var(--acc);stroke-width:4}
 .rang{fill:var(--acc)}.rangt{font:700 13px Inter,sans-serif;fill:#2a1100;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.opt{display:flex;gap:14px;align-items:flex-start;padding:12px 0}
-.opt+.opt{border-top:1px dashed var(--line)}
-.opt b{display:block;font-size:15px}.opt small{color:var(--mute);font-size:13px;display:block}
-.go{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--acc);color:#2a1100;font-family:Outfit,Inter,sans-serif;font-size:19px;font-weight:700;margin-top:6px}
-.go:disabled{opacity:.5;cursor:default}
-details.sheet summary{cursor:pointer;font-family:Outfit,Inter,sans-serif;font-size:19px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}
-details.sheet summary::-webkit-details-marker{display:none}
-details.sheet summary::after{content:"+";color:var(--mute);font-size:22px}details[open].sheet summary::after{content:"–"}
-.form{display:grid;gap:12px;margin-top:14px}
+.aide{font-size:13px;color:var(--mute);margin:0}
+/* détail d'une réservation */
+.barre{position:relative;height:12px;border-radius:99px;background:light-dark(#e2e9f1,#1a2c46);overflow:hidden}
+.barre i{position:absolute;top:0;bottom:0;background:var(--ok);border-radius:99px}.barre i.sim{background:var(--sim)}
+.barre b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.morceaux{display:flex;flex-wrap:wrap;gap:6px}
+.morceau{font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.infos{display:grid;gap:8px;font-size:14.5px}.infos .k{color:var(--mute);font-size:13px}
+.acts2{display:grid;gap:8px;margin-top:6px}
+/* réglages */
+.grp{font:600 12.5px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:10px 4px -4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:15.5px}
+.card>.row:first-child,.card>div:first-child>.row:first-child{border-top:0}
+.row small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
+.row .ok{color:var(--ok);font-weight:600;font-size:13px;white-space:nowrap}
+.sous{display:grid;gap:10px;padding:0 0 14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sauve{font-size:12.5px;color:var(--mute);min-height:18px}
 .qr{display:inline-block;background:#fff;padding:10px;border-radius:12px;line-height:0}.qr svg{width:220px;height:220px}
 .profils{list-style:none;margin:0;padding:0;display:grid;gap:8px}.profils li{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}.profils small{color:var(--mute);display:block}
-.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
-.btn{min-height:44px;border-radius:12px;border:0;background:var(--selbg);color:var(--selink);font-weight:600;padding:0 16px}
-.journal{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;font-size:13px;color:var(--mute)}
+.mini{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--sheet);padding:0 12px;font-size:13px;font-weight:600}
+.journal{list-style:none;margin:0;padding:0 0 12px;display:grid;gap:6px;font-size:13px;color:var(--mute)}
 .journal b{color:var(--ink);font-weight:600;margin-right:6px}
-[hidden]{display:none!important}
-#msg{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;box-shadow:0 8px 24px #0004}
+/* liaison */
+#lier{max-width:560px;margin:24px auto;display:grid;gap:12px;padding:24px}
+#msg{position:fixed;z-index:60;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;width:max-content;max-width:min(90vw,560px);box-shadow:0 8px 24px #0004}
 #msg.vu{opacity:1;transform:translate(-50%,0)}
-/* ---- mode application (téléphone) */
-html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-body{overscroll-behavior-y:none}
-button,.tab,.chip,.j{-webkit-user-select:none;user-select:none;touch-action:manipulation}
-.top{padding-top:max(24px,env(safe-area-inset-top))}
-.tab .ic{display:none}
-#tRegl{display:none}
-#lier{display:none}
-#lier.vu{display:grid}
-@media(max-width:700px){
-  .top{padding:max(14px,env(safe-area-inset-top)) 16px 14px}
-  .top h1{font-size:22px}.top p{font-size:14px;margin-top:4px}
-  .robot{width:100%;padding:10px 14px}
-  .tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0;gap:0;background:light-dark(#ffffffeE,#0c1829ee);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-  .tab{flex:1;display:grid;justify-items:center;gap:2px;border-radius:12px;padding:6px 4px;min-height:54px;font-size:12px;color:var(--mute);position:relative}
-  .tab[aria-selected=true]{background:transparent;color:var(--skyd)}
-  .tab .ic{display:block;width:24px;height:24px}
-  .tab .lg{display:none}
-  .tab .pastille{position:absolute;top:2px;left:calc(50% + 8px);margin:0;font-size:11px;min-width:18px}
-  #tRegl{display:grid}
-  main{padding-bottom:calc(96px + env(safe-area-inset-bottom));margin-top:14px;gap:14px}
-  #msg{bottom:calc(80px + env(safe-area-inset-bottom))}
-}
-@media(display-mode:standalone){.top h1{font-size:20px}}
-@media(prefers-reduced-motion:reduce){#msg,.sw,.sw::after{transition:none}}
-@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}.step>.body{grid-column:1}.num{display:none}.two{grid-template-columns:minmax(0,1fr)}.sheet{padding:16px}.tab{font-size:15px;padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){#msg,.sw,.sw::after{transition:none}.feuille,.voile{animation:none}}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="topin">
-    <div>
-      <h1>Ma place à la BUSVS Carreire</h1>
-      <p id="resume">Choisis tes jours, un horaire et ta place. Le robot réserve à minuit, sept jours avant.</p>
-    </div>
-    <div class="robot">
-      <button class="sw" id="robot" role="switch" aria-checked="false" aria-label="Robot de réservation"></button>
-      <div><b id="robotT">Robot en pause</b><small id="robotS">Connexion…</small></div>
-    </div>
-  </div>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tPlan" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Planifier</span></button>
-    <button class="tab" role="tab" id="tShot" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Shotgun<span class="lg"> aujourd'hui</span></span><span class="pastille" id="nbShot" hidden></span></button>
-    <button class="tab" id="tRegl" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
-  </div>
-</header>
-<section id="lier" class="sheet" style="max-width:560px;margin:24px auto;gap:12px;padding:24px"><h2>Relie cette app à ton robot</h2><p style="margin:0;color:var(--mute)">Sur ton Mac, ouvre « Mes places BU.html », va dans Réglages et clique « Installer sur mon téléphone ». Puis scanne le QR code affiché, ici :</p>
+<header class="top"><div class="wrap">
+  <h1 id="titre">Mes places BU</h1>
+  <button type="button" class="etat" id="etat"><span class="pill p-off" id="pill">Connexion…</span><span id="etatS"></span></button>
+</div></header>
+
+<section id="lier" class="card" hidden><h2>Relie cette app à ton robot</h2><p style="margin:0;color:var(--mute)">Sur un appareil déjà relié, ouvre Réglages › « Relier un autre appareil », puis scanne le QR code affiché, ici :</p>
 <button class="btn" type="button" id="scanB">📷 Scanner le QR code</button>
 <div id="scanZ" hidden style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="scanV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:18%;border:3px solid var(--sky);border-radius:18px;box-shadow:0 0 0 999px #0007"></div></div>
 <p id="scanS" style="margin:0;font-size:14px;color:var(--mute)" role="status"></p>
-<details><summary style="font-size:14px;color:var(--mute)">Pas de caméra ? Colle le lien</summary><div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="lienI" placeholder="https://…#cle=…" style="flex:1"><button class="btn" type="button" id="lienB" style="width:auto;padding:0 16px">Relier</button></div></details></section>
-<div id="cnx" hidden><div class="box"><b id="cnxT"></b><div id="cnxS" style="font-size:14px"></div></div></div>
+<details><summary style="font-size:14px;color:var(--mute)">Pas de caméra ? Colle le lien</summary><div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="lienI" placeholder="https://…#cle=…" style="flex:1"><button class="btn" type="button" id="lienB">Relier</button></div></details></section>
 
-<main>
-  <div class="col">
-    <!-- Onglet Planifier : calendrier -->
-    <section class="sheet vPlan" aria-label="Calendrier">
-      <div class="nav"><button class="ico" id="prec" aria-label="Mois précédent">‹</button><h2 id="mois">…</h2><button class="ico" id="suiv" aria-label="Mois suivant">›</button></div>
-      <div class="multi"><span><b>Plusieurs jours</b><br><small style="color:var(--mute)" id="multiS">Coche les jours où réserver automatiquement</small></span><button type="button" class="sw light" id="multi" role="switch" aria-checked="false" aria-label="Sélection de plusieurs jours"></button></div>
-      <div class="cal" id="cal"></div>
-      <div class="leg"><span style="--c:var(--skyd)">Programmé</span><span style="--c:var(--sim)">Testé</span><span style="--c:var(--ok)">Réservé</span><span style="--c:var(--part)">Partiel</span><span style="--c:var(--ko)">Pas de place</span></div>
-    </section>
-    <section class="sheet vPlan" aria-live="polite">
-      <div class="dayh"><h2 id="jourT">…</h2></div>
-      <p class="sub" id="jourS"></p>
-      <div id="jourNote"></div>
-      <ul class="slots" id="slots"></ul>
-    </section>
-    <!-- Onglet Shotgun : aujourd'hui -->
-    <section class="sheet vShot" hidden aria-live="polite">
-      <div class="dayh"><h2 id="shotT">Aujourd'hui</h2></div>
-      <p class="sub" id="shotInfo">Le robot réessaie toutes les 5 secondes juste après chaque heure pile et demie, car Affluences affiche parfois les places libérées avec retard. Il prend le morceau libre le plus long (1 h minimum), puis enchaîne jusqu'à couvrir toute ta plage.</p>
-      <ul class="slots" id="shotList"></ul>
-    </section>
-    <details class="sheet" id="regl">
-      <summary>Réglages</summary>
-      <form class="form" id="reglages">
+<main class="wrap" id="app" hidden>
+  <div id="cnx" class="alerte a-ko" hidden><b>Impossible de joindre ton robot</b><p id="cnxS"></p></div>
+
+  <!-- Accueil -->
+  <section class="page" id="pAccueil" aria-live="polite">
+    <div id="alertes" class="page"></div>
+    <div id="liste" class="page"></div>
+  </section>
+
+  <!-- Réglages -->
+  <section class="page" id="pRegl" hidden>
+    <div class="grp">Mon compte</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <div class="sous" style="padding-top:12px">
         <label>E-mail universitaire (@u-bordeaux.fr)<input type="email" id="email" autocomplete="email" placeholder="prenom.nom@etu.u-bordeaux.fr"></label>
         <div class="two"><label>Prénom<input type="text" id="prenom" autocomplete="given-name"></label><label>Nom<input type="text" id="nom" autocomplete="family-name"></label></div>
-        <label>Places de secours pour tous les créneaux<input type="text" id="defaut" placeholder="ex. 13, 17"></label>
-        <div class="ligne"><span>Mode simulation<br><small style="color:var(--mute)">Vérifie tout sans rien réserver</small></span><button type="button" class="sw light" id="simulation" role="switch" aria-checked="true" aria-label="Mode simulation"></button></div>
-        <button class="btn" type="submit">Enregistrer</button>
-        <div class="ligne" id="notifZ" hidden><span>Notifications<br><small id="notifS" style="color:var(--mute)">Place réservée, confirmation par e-mail demandée</small></span><button type="button" class="btn" id="notifB" style="width:auto;padding:0 16px">🔔 Activer</button></div>
-        <div id="confZ" style="border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px">
-          <span><b>Confirmation automatique</b><br><small id="confS" style="color:var(--mute)"></small></span>
-          <input type="url" id="confL" placeholder="Colle ici le lien « Confirmer » de l'e-mail Affluences" autocomplete="off" inputmode="url">
+        <div class="sauve" id="sauve" aria-live="polite"></div>
+      </div>
+      <button type="button" class="row" id="favB"><span>Places favorites<small id="favS">Aucune</small></span><span class="chev">›</span></button>
+    </div>
+
+    <div class="grp">Robot</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <div class="row"><span>Robot actif<small id="robotS">Réserve à minuit, 7 jours avant, et réessaie le jour même</small></span><button type="button" class="sw" id="robot" role="switch" aria-checked="false" aria-label="Robot actif"></button></div>
+      <div class="row"><span>Mode test<small>Fait semblant : vérifie tout sans rien réserver</small></span><button type="button" class="sw" id="simulation" role="switch" aria-checked="false" aria-label="Mode test"></button></div>
+      <div id="confZ">
+        <button type="button" class="row" id="confR"><span>Confirmation automatique<small id="confS"></small></span><span id="confE" class="chev">›</span></button>
+        <div class="sous" id="confD" hidden>
+          <p class="aide">Quand Affluences t'envoie un e-mail de confirmation, fais un appui long sur le bouton « Confirmer », puis « Copier le lien », et colle-le ici. Je confirme la réservation, puis les suivantes se confirment seules pendant 30 jours.</p>
+          <input type="url" id="confL" placeholder="Lien « Confirmer » de l'e-mail Affluences" autocomplete="off" inputmode="url">
           <button type="button" class="btn" id="confB">Confirmer et activer</button>
         </div>
-        <button class="btn" type="button" id="qrB" style="background:var(--soft);color:var(--ink);border:1px solid var(--line)">📱 Relier un autre appareil</button>
-        <button class="btn" type="button" id="oublier" style="background:transparent;color:var(--mute);border:1px dashed var(--line)">Changer de profil sur cet appareil</button>
-        <div id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div id="qrI" class="qr"></div><p style="margin:8px 0 0">Sur l'iPhone : 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « 📷 Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
-      </form>
-    </details>
-    <details class="sheet" id="prof" hidden>
-      <summary>Profils</summary>
-      <p class="sub" style="margin:0 0 10px">Chaque profil a son e-mail, ses créneaux, ses réglages et ses notifications. Crée un profil pour quelqu'un d'autre, puis envoie-lui son QR code ou son lien : il ne verra que ses propres réservations.</p>
-      <ul class="profils" id="profL"></ul>
-      <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="profN" placeholder="Nom du profil (ex. Léa)" maxlength="40" style="flex:1"><button class="btn" type="button" id="profC" style="width:auto">Créer</button></div>
-      <div id="profQ" hidden style="text-align:center;font-size:14px;color:var(--mute);margin-top:12px"><b id="profQT" style="display:block;color:var(--ink);margin-bottom:6px"></b><div id="profQI" class="qr"></div>
-        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button class="btn" type="button" id="profQC" style="width:auto;background:var(--soft);color:var(--ink);border:1px solid var(--line)">Copier le lien</button><button class="btn" type="button" id="profQS" style="width:auto;background:var(--soft);color:var(--ink);border:1px solid var(--line)" hidden>Partager…</button></div>
-        <p style="margin:8px 0 0">La personne scanne ce QR code (ou ouvre le lien) sur son téléphone, puis renseigne son e-mail @u-bordeaux.fr dans ses Réglages.</p></div>
-    </details>
-    <details class="sheet" id="jrn">
-      <summary>Journal du robot</summary>
-      <ul class="journal" id="journal"></ul>
-    </details>
-  </div>
+      </div>
+      <div class="row" id="notifZ" hidden><span>Notifications<small id="notifS">Place réservée, confirmation demandée</small></span><button type="button" class="btn ghost" id="notifB" style="min-height:38px">Activer</button></div>
+    </div>
 
-  <section class="sheet" id="compo" aria-label="Nouveau créneau">
-    <div class="dayh"><h2 id="compT">Nouveau créneau</h2></div>
-    <form id="ajout">
-      <div class="step"><div class="num">1</div><h3 id="h1T">Horaire</h3><div class="body">
-        <div class="presets" id="presets"></div>
-        <div class="hrow"><label>De<select id="debut"></select></label><label>À<select id="fin"></select></label><span class="duree" id="duree"></span></div>
-      </div></div>
-      <div class="step"><div class="num">2</div><h3>Places, par ordre de préférence</h3><div class="body">
-        <div class="choix" id="choix"></div>
-        <div class="planwrap"><svg class="plan" id="plan" viewBox="30 350 1300 1215" role="group" aria-label="Plan de la grande salle, 3e étage"></svg></div>
-        <p class="sub" style="margin:8px 0 0">Clique sur les places dans ton ordre de préférence. En pointillés : places non réservables sur Affluences.</p>
-      </div></div>
-      <div class="step"><div class="num">3</div><h3>Options</h3><div class="body">
-        <div class="opt"><button type="button" class="sw light" id="oToute" role="switch" aria-checked="true" aria-labelledby="oTouteT"></button><div><b id="oTouteT">Sinon, n'importe quelle place libre</b><small>Si tes places sont prises, le robot prend la place libre la plus proche de ta première.</small></div></div>
-        <div class="opt vPlan"><button type="button" class="sw light" id="oShot" role="switch" aria-checked="true" aria-labelledby="oShotT"></button><div><b id="oShotT">Shotgun le jour même si besoin</b><small>Si minuit n'a pas suffi, le robot réessaie ce jour-là à chaque demi-heure et complète le créneau par morceaux d'au moins 1 h.</small></div></div>
-        <button class="go" type="submit" id="go">Programmer ce créneau</button>
-      </div></div>
-    </form>
+    <div class="grp">Appareils et profils</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <button type="button" class="row" id="qrB"><span>Relier un autre appareil<small>QR code à scanner depuis l'autre téléphone</small></span><span class="chev">›</span></button>
+      <div class="sous" id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div><div id="qrI" class="qr"></div></div><p class="aide">Sur l'iPhone : la 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
+      <div id="prof" hidden>
+        <button type="button" class="row" id="profR"><span>Profils<small id="profS"></small></span><span class="chev">›</span></button>
+        <div class="sous" id="profD" hidden>
+          <p class="aide">Chaque profil a son e-mail, ses réservations et ses notifications. Crée un profil pour quelqu'un, puis envoie-lui son QR code ou son lien : il ne verra que ses propres réservations.</p>
+          <ul class="profils" id="profL"></ul>
+          <div style="display:flex;gap:8px"><input type="text" id="profN" placeholder="Nom du profil (ex. Léa)" maxlength="40" style="flex:1"><button class="btn" type="button" id="profC">Créer</button></div>
+          <div id="profQ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><b id="profQT" style="display:block;color:var(--ink);margin-bottom:6px"></b><div id="profQI" class="qr"></div>
+            <div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button class="btn ghost" type="button" id="profQC">Copier le lien</button><button class="btn ghost" type="button" id="profQS" hidden>Partager…</button></div>
+            <p class="aide" style="margin-top:8px">La personne scanne ce QR code (ou ouvre le lien) sur son téléphone, puis renseigne son e-mail @u-bordeaux.fr dans ses Réglages.</p></div>
+        </div>
+      </div>
+      <button type="button" class="row" id="jrnR"><span>Journal du robot<small>Ce que le robot a fait, essai par essai</small></span><span class="chev">›</span></button>
+      <ul class="journal" id="journal" hidden></ul>
+      <button type="button" class="row" id="oublier"><span style="color:var(--mute)">Délier cet appareil<small>Pour utiliser un autre profil ici</small></span></button>
+    </div>
   </section>
 </main>
-<div id="msg" role="status"></div>
 
+<button type="button" class="fab" id="fab" hidden>＋ Réserver</button>
+<nav class="nav" id="nav" hidden>
+  <button class="tab" id="tAcc" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mes places</span><span class="pastille" id="nbAct" hidden></span></button>
+  <button class="tab" id="tRegl" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
+</nav>
+
+<!-- Feuille « Réserver » -->
+<div class="voile" id="fRes" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fResT">
+  <div class="poignee"><h2 id="fResT">Réserver</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div class="etape">
+    <h3><i>1</i>Quels jours ?<small>touche un ou plusieurs jours</small></h3>
+    <div class="mois"><button type="button" class="ico" id="prec" aria-label="Mois précédent">‹</button><b id="mois"></b><button type="button" class="ico" id="suiv" aria-label="Mois suivant">›</button></div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <div class="etape">
+    <h3><i>2</i>Quel horaire ?</h3>
+    <div class="chips" id="presets"></div>
+    <div class="hrow" id="hAutre" hidden><label>De<select id="debut"></select></label><label>À<select id="fin"></select></label><span class="duree" id="duree"></span></div>
+  </div>
+  <div class="etape">
+    <h3><i>3</i>Où ?</h3>
+    <div class="chips" id="ou"></div>
+    <div class="choix" id="choixR" hidden></div>
+    <div class="opt" id="oTouteZ" hidden><span><b>Sinon, n'importe quelle place libre</b><small>La plus proche de ta première place.</small></span><button type="button" class="sw" id="oToute" role="switch" aria-checked="true" aria-label="Sinon n'importe quelle place libre"></button></div>
+    <div class="opt" id="oShotZ"><span><b>Réessayer le jour même si c'est complet</b><small>Le robot guette les places libérées à chaque heure pile et demie.</small></span><button type="button" class="sw" id="oShot" role="switch" aria-checked="true" aria-label="Réessayer le jour même"></button></div>
+  </div>
+  <div class="recap" id="recap"></div>
+  <button type="button" class="btn acc big" id="go" style="margin-top:12px">Programmer</button>
+</div></div>
+
+<!-- Feuille « Plan » (choix des places, pour une réservation ou les favorites) -->
+<div class="voile" id="fPlan" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fPlanT">
+  <div class="poignee"><h2 id="fPlanT">Choisir des places</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <p class="aide" style="margin-bottom:10px">Touche les places dans ton ordre de préférence. En pointillés : places non réservables.</p>
+  <div class="choix" id="choix" style="margin-bottom:10px"></div>
+  <div class="planwrap"><svg class="plan" id="plan" viewBox="30 350 1300 1215" role="group" aria-label="Plan de la grande salle, 3e étage"></svg></div>
+  <button type="button" class="btn big" id="planOk" style="margin-top:12px">Valider</button>
+</div></div>
+
+<!-- Feuille « Détail » -->
+<div class="voile" id="fDet" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fDetT">
+  <div class="poignee"><h2 id="fDetT"></h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div id="detC" class="infos"></div>
+</div></div>
+
+<div id="msg" role="status"></div>
 <script>
 {
-// Connexion directe à ta fonction Supabase (projet place-bu). Garde ce fichier pour toi : la clé ci-dessous donne accès à tes réservations.
+// Connexion directe à ta fonction Supabase (projet place-bu). La clé donne accès à tes réservations : ne la partage pas.
 const URL_API = "https://efqytcnrdqutowpvrdlq.supabase.co/functions/v1/reserver-bu?action=api";
-const CLE_INTEGREE = "__CLE__", APP_URL = "https://pvcvfv7dtn-beep.github.io/place-bu/", QR = "__QR__";
+const CLE_INTEGREE = "__CLE__", APP_URL = "https://pvcvfv7dtn-beep.github.io/place-bu/";
 const CLE = (() => {
   const m = location.hash.match(/cle=([0-9a-f]{20,})/);
   if (m) { try { localStorage.setItem("placebu_cle", m[1]); } catch {} history.replaceState(null, "", location.pathname + location.search); return m[1]; }
@@ -289,7 +306,6 @@ const CLE = (() => {
   return CLE_INTEGREE.startsWith("__") ? "" : CLE_INTEGREE;
 })();
 const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const STATUT = {a_faire:["Programmé","var(--skyd)"], simule:["Testé","var(--sim)"], reserve:["Réservé","var(--ok)"], partiel:["Partiel","var(--part)"], echec:["Pas de place","var(--ko)"], conflit:["Déjà réservé ailleurs","var(--ko)"]};
 const PRESETS = [["Matin","09:00","13:00"],["Après-midi","14:00","18:00"],["Journée","09:00","16:00"],["Soirée","17:00","20:30"]];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -297,20 +313,17 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}
 const parse = (s) => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const plus = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
 const joli = (s, o = {weekday:"long", day:"numeric", month:"long"}) => parse(s).toLocaleDateString("fr-FR", o);
+const court = (s) => joli(s, {weekday:"short", day:"numeric", month:"short"});
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const mn = (t) => +t.slice(0,2) * 60 + +t.slice(3,5);
 const hh = (t) => t.replace(":", "h").replace(/h00$/, "h");
 const hm = (n) => `${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`;
+const pl = (n, s, p = s + "s") => `${n} ${n > 1 ? p : s}`;
 
-let data = null, vue = new Date(), sel = null, choix = [], onglet = "plan", coches = new Set();
-let toastT;
-function toast(t) { const m = $("msg"); m.textContent = t; m.classList.add("vu"); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove("vu"), t.length > 90 ? 9000 : 3800); }
+let data = null, toastT;
+function toast(t) { const m = $("msg"); m.textContent = t; m.classList.add("vu"); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove("vu"), t.length > 90 ? 9000 : 4000); }
 const setSw = (el, v) => el.setAttribute("aria-checked", String(!!v));
 const sw = (el) => el.getAttribute("aria-checked") === "true";
-for (const id of ["oToute","oShot","simulation"]) $(id).addEventListener("click", () => setSw($(id), !sw($(id))));
-$("multi").addEventListener("click", () => { setSw($("multi"), !sw($("multi"))); if (!sw($("multi"))) coches.clear(); else if (sel) coches.add(sel); rendre(); });
-
-let reglSale = false;
 async function appel(op, corps = {}) {
   let r;
   try { r = await fetch(URL_API, {method: "POST", headers: {"Content-Type": "application/json", "x-cle": CLE}, body: JSON.stringify({op, ...corps})}); }
@@ -319,24 +332,14 @@ async function appel(op, corps = {}) {
   if (!r.ok) throw new Error(j.erreur || `erreur ${r.status}`);
   return j;
 }
+async function action(fn, ok) { try { await fn(); if (ok) toast(ok); await charger(); return true; } catch (err) { toast("Oups : " + err.message); return false; } }
 
-// ---- horaires
-const H = []; for (let t = 510; t <= 1230; t += 30) H.push(hm(t));
-$("debut").innerHTML = H.slice(0,-1).map(h => `<option value="${h}">${hh(h)}</option>`).join("");
-$("fin").innerHTML = H.slice(1).map(h => `<option value="${h}">${hh(h)}</option>`).join("");
-$("debut").value = "09:00"; $("fin").value = "13:00";
-$("presets").innerHTML = PRESETS.map(([n,a,b]) => `<button type="button" class="chip" data-a="${a}" data-b="${b}">${n} <small>${hh(a)}–${hh(b)}</small></button>`).join("");
-function majHoraire() {
-  const a = $("debut").value, b = $("fin").value, d = mn(b) - mn(a);
-  const max = 720;
-  $("duree").textContent = d <= 0 ? "La fin doit être après le début" : d > max ? "12 h maximum" : `soit ${Math.floor(d/60) ? Math.floor(d/60) + " h" : ""}${d%60 ? " 30" + (d < 60 ? " min" : "") : ""}${d > 480 ? ` · ${Math.ceil(d/480)} réservations enchaînées (8 h max chacune)` : ""}`;
-  $("duree").style.color = d <= 0 || d > max ? "var(--ko)" : "";
-  for (const c of $("presets").children) c.setAttribute("aria-pressed", String(c.dataset.a === a && c.dataset.b === b));
-}
-$("presets").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; $("debut").value = c.dataset.a; $("fin").value = c.dataset.b; majHoraire(); });
-$("debut").addEventListener("change", majHoraire); $("fin").addEventListener("change", majHoraire);
-
-// ---- plan, redessiné d'après la photo du plan affiché à la BU
+// ---- places et plan de la salle (redessiné d'après le plan affiché à la BU)
+const norm = (n) => String(parseInt(n, 10));
+const placeDe = (num) => data?.places.find(p => norm(p.numero) === norm(num));
+const numDe = (id) => { const p = data?.places.find(p => p.id === String(id)); return p ? norm(p.numero) : String(id); };
+const nomCourt = (nom) => norm(String(nom).match(/(\d+)\s*$/)?.[1] ?? nom);
+const ids = (liste) => liste.map(n => { const p = placeDe(n); if (!p) throw new Error(`place ${n} inconnue`); return p.id; });
 const COLS = [[70,145,3],[250,240,5],[515,95,2],[762,95,2],[888,240,5],[1150,150,3]];
 const RANGEES = [{y:1450,s:1},{y:1310,s:41},{y:1030,s:81},{y:893,s:121,top:{0:[1,0,1],5:[1,0,1]}},{y:750,s:159},{y:610,s:199},{y:462,s:239,cols:[0,1,4,5],top:{0:[1,0,1],5:[1,0,1]}}];
 const SIEGES = [];
@@ -345,10 +348,7 @@ for (const r of RANGEES) {
   for (const c of cols) { const [x,w,k] = COLS[c]; for (let i = 0; i < k; i++) SIEGES.push({num:n++, x:x+i*w/k, w:w/k, y:r.y+2}); }
   for (const c of [...cols].reverse()) { const [x,w,k] = COLS[c]; const p = r.top?.[c] || Array(k).fill(1); for (let i = k-1; i >= 0; i--) if (p[i]) SIEGES.push({num:n++, x:x+i*w/k, w:w/k, y:r.y-38}); }
 }
-const norm = (n) => String(parseInt(n, 10));
-const placeDe = (num) => data?.places.find(p => norm(p.numero) === norm(num));
-const numDe = (id) => { const p = data?.places.find(p => p.id === String(id)); return p ? norm(p.numero) : String(id); };
-const nomCourt = (nom) => "place " + norm(String(nom).match(/(\d+)\s*$/)?.[1] ?? nom);
+let choix = [], planPour = "res";
 function rendrePlan() {
   const dispo = new Set((data?.places || []).map(p => norm(p.numero)));
   const tables = RANGEES.flatMap(r => (r.cols || [0,1,2,3,4,5]).map(c => { const [x,w] = COLS[c]; return `<rect class="table" x="${x-4}" y="${r.y-42}" width="${w+8}" height="84" rx="8"/>`; })).join("");
@@ -360,117 +360,320 @@ function rendrePlan() {
   }).join("");
   $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">Entrée</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}`;
   $("choix").innerHTML = choix.length ? choix.map((n, i) => `<button type="button" class="pick" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}"><i>${i+1}</i>Place ${esc(n)} <span>✕</span></button>`).join("")
-    : `<span class="sub" style="margin:0">Aucune place choisie${(data?.reglages?.places_defaut || []).length ? " : tes places de secours seront utilisées" : ""}.</span>`;
+    : `<span class="aide">Aucune place choisie.</span>`;
 }
-function basculer(num) { const i = choix.indexOf(num); if (i >= 0) choix.splice(i, 1); else choix.push(num); rendrePlan(); }
-$("plan").addEventListener("click", (e) => { const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculer(g.dataset.num); });
-$("plan").addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculer(g.dataset.num); });
-$("choix").addEventListener("click", (e) => { const p = e.target.closest(".pick"); if (p) basculer(p.dataset.num); });
+function basculerPlace(num) { const i = choix.indexOf(num); if (i >= 0) choix.splice(i, 1); else choix.push(num); rendrePlan(); }
+$("plan").addEventListener("click", (e) => { const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculerPlace(g.dataset.num); });
+$("plan").addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculerPlace(g.dataset.num); });
+$("choix").addEventListener("click", (e) => { const p = e.target.closest(".pick"); if (p) basculerPlace(p.dataset.num); });
+function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : "Places pour cette réservation"; rendrePlan(); ouvrirFeuille("fPlan"); }
+$("planOk").addEventListener("click", async () => {
+  if (planPour === "fav") {
+    let def; try { def = ids(choix); } catch (err) { return toast(err.message); }
+    if (await enregistrerReglages({places_defaut: def}, "Places favorites enregistrées ✓")) fermerFeuille("fPlan");
+  } else { res.places = [...choix]; res.ou = choix.length ? "plan" : res.ou === "plan" ? defautOu() : res.ou; fermerFeuille("fPlan"); rendreRes(); }
+});
 
-// ---- chargement
+// ---- feuilles (bottom sheets)
+function ouvrirFeuille(id) { $(id).hidden = false; document.body.style.overflow = "hidden"; }
+function fermerFeuille(id) { $(id).hidden = true; if ([...document.querySelectorAll(".voile")].every(v => v.hidden)) document.body.style.overflow = ""; if (id === "fDet") detId = null; }
+for (const v of document.querySelectorAll(".voile")) v.addEventListener("click", (e) => { if (e.target === v || e.target.closest("[data-fermer]")) fermerFeuille(v.id); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const o = [...document.querySelectorAll(".voile")].reverse().find(v => !v.hidden); if (o) fermerFeuille(o.id); } });
+
+// ---- statuts : un seul vocabulaire partout
+const auj = () => data.paris_aujourdhui;
+const ouvertLe = (j) => plus(j, -7);              // à minuit ce jour-là, Affluences ouvre le jour j
+const estOuvert = (j) => ouvertLe(j) <= auj();
+let vus = new Set(); try { vus = new Set(JSON.parse(localStorage.getItem("placebu_confirmees") || "[]")); } catch {}
+const reelles = (c) => (c.resas || []).filter(r => !r.simulee);
+const aConfirmer = (c) => reelles(c).some(r => r.a_confirmer) && !vus.has(String(c.id)) && !data.reglages.confiance_jusqua;
+function statut(c) {
+  if (c.statut === "conflit") return ["Déjà réservé ailleurs", "s-ko"];
+  if (reelles(c).length) return aConfirmer(c) ? ["À confirmer", "s-warn"] : ["Réservé ✓", "s-ok"];
+  if ((c.resas || []).length || c.statut === "simule") return ["Test réussi", "s-sim"];
+  if (c.jour === auj() && c.shotgun) return ["Shotgun en cours", "s-wait"];
+  if (c.statut === "echec") return ["Pas de place", "s-ko"];
+  if (c.jour === auj()) return ["Pas d'essai prévu", "s-ko"];
+  return ["Programmé", "s-wait"];
+}
+const placesVoulues = (c) => { const p = (c.places || []).map(numDe); return p.length ? `Places ${p.join(", ")}` : (data.reglages.places_defaut || []).length ? "Places favorites" : "N'importe quelle place"; };
+function quand(j) {
+  const o = ouvertLe(j);
+  if (o > auj()) return o === plus(auj(), 1) ? "Réservation cette nuit à minuit" : `Réservation la nuit du ${joli(plus(o, -1), {day:"numeric", month:"short"})} au ${joli(o, {day:"numeric", month:"short"})}`;
+  return null;
+}
+function sousTitre(c) {
+  const r = reelles(c).length ? reelles(c) : (c.resas || []);
+  if (r.length) { const fin = r.map(x => x.fin).sort().pop(); return `Place${r.length > 1 ? "s" : ""} ${r.map(x => nomCourt(x.place)).join(" puis ")}${fin < c.fin ? ` · jusqu'à ${hh(fin)}` : ""}${c.statut === "conflit" ? "" : ""}`; }
+  if (c.statut === "conflit") return "Une réservation existe déjà sur ces horaires";
+  if (c.jour === auj()) return c.shotgun ? "Essais à chaque heure pile et demie" : "Touche pour relancer le shotgun";
+  const q = quand(c.jour); if (q) return `${placesVoulues(c)} · ${q}`;
+  if (c.statut === "echec") return c.shotgun ? "Complet pour l'instant · nouvel essai le jour même" : "Complet pour l'instant";
+  return `${placesVoulues(c)} · déjà ouvert, touche pour essayer`;
+}
+
+// ---- chargement et rendu
 async function charger() {
-  const de = iso(new Date(vue.getFullYear(), vue.getMonth()-1, 20)), a = iso(new Date(vue.getFullYear(), vue.getMonth()+1, 12));
-  const auj = data?.paris_aujourdhui || iso(new Date());
-  data = await appel("etat", {de: de < auj ? de : auj, a: a > auj ? a : auj});
-  if (!sel) sel = plus(data.paris_aujourdhui, 7);
+  const a0 = data?.paris_aujourdhui || iso(new Date());
+  data = await appel("etat", {de: plus(a0, -1), a: plus(a0, 92)});
   $("cnx").hidden = true;
   rendre();
 }
-
-function carteCreneau(c, actions) {
-  const [lab, col] = STATUT[c.statut] || [c.statut, "var(--mute)"];
-  const pl = (c.places || []).map(numDe), d0 = mn(c.debut), d1 = mn(c.fin), L = d1 - d0;
-  const resas = c.resas || [];
-  const p = data.paris_heure ? mn(data.paris_heure) : 0;
-  const barre = resas.length || (c.jour === data.paris_aujourdhui) ? `<div class="barre">${resas.map(r => `<i class="${r.simulee ? "sim" : ""}" style="left:${(mn(r.debut)-d0)/L*100}%;width:${(mn(r.fin)-mn(r.debut))/L*100}%"></i>`).join("")}${c.jour === data.paris_aujourdhui && p > d0 && p < d1 ? `<b style="left:${(p-d0)/L*100}%"></b>` : ""}</div>` : "";
-  return `<li class="slot" style="--c:${col}"><div class="l1"><span class="t">${esc(hh(c.debut))} – ${esc(hh(c.fin))}</span><span class="badge">${esc(lab)}</span></div>
-    <div class="d">${pl.length ? `Places ${esc(pl.join(" › "))}` : "Places de secours"}${c.toute_place ? " › n'importe laquelle" : ""}${c.shotgun ? " · shotgun" : ""}</div>
-    ${barre}${resas.length ? `<div class="morceaux">${resas.map(r => `<span class="morceau">${esc(hh(r.debut))}–${esc(hh(r.fin))} · ${esc(nomCourt(r.place))}${r.simulee ? " (simulé)" : ""}</span>`).join("")}</div>` : ""}
-    ${c.detail ? `<div class="d">${esc(c.detail)}</div>` : ""}
-    <div class="acts">${actions(c)}</div></li>`;
-}
-
+let page = "acc";
 function rendre() {
-  const r = data.reglages, auj = data.paris_aujourdhui;
-  rendreProfils();
-  if (data.profil && !data.profil.admin) document.querySelector(".top h1").textContent = `Place BU · ${data.profil.libelle}`;
-  setSw($("robot"), r.actif);
-  $("robotT").textContent = r.actif ? (r.simulation ? "Robot actif, en simulation" : "Robot actif") : "Robot en pause";
-  $("robotS").textContent = r.actif ? `Cette nuit à minuit : ${joli(plus(auj, 8))}` : "Active-le pour que tout se fasse seul";
-  $("resume").textContent = !r.email ? "Commence par renseigner ton e-mail dans Réglages, puis programme tes créneaux."
-    : onglet === "shot" ? "Indique la plage voulue aujourd'hui : le robot attrape les places libérées au fil de la journée."
-    : "Choisis tes jours, un horaire et ta place. Le robot réserve à minuit, sept jours avant.";
-  // onglets
-  $("tPlan").setAttribute("aria-selected", String(onglet === "plan")); $("tShot").setAttribute("aria-selected", String(onglet === "shot"));
-  for (const el of document.querySelectorAll(".vPlan")) el.hidden = onglet !== "plan";
-  for (const el of document.querySelectorAll(".vShot")) el.hidden = onglet !== "shot";
-  const shotAuj = data.creneaux.filter(c => c.jour === auj && c.shotgun && c.statut !== "reserve");
-  $("nbShot").hidden = !shotAuj.length; $("nbShot").textContent = shotAuj.length;
-  // calendrier
-  $("mois").textContent = `${MOIS[vue.getMonth()]} ${vue.getFullYear()}`;
-  const multi = sw($("multi"));
-  $("multiS").textContent = multi ? (coches.size ? `${coches.size} jour(s) coché(s) · clique un jour de la semaine pour cocher tout le mois` : "Clique les jours, ou une lettre pour tout un jour de la semaine") : "Coche les jours où réserver automatiquement";
-  const d0 = new Date(vue.getFullYear(), vue.getMonth(), 1), dec = (d0.getDay() + 6) % 7;
-  const cases = [];
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(vue.getFullYear(), vue.getMonth(), 1 - dec + i);
-    if (i >= 35 && d.getMonth() !== vue.getMonth()) break;
-    const j = iso(d), cr = data.creneaux.filter(c => c.jour === j);
-    const cls = ["j", d.getMonth() !== vue.getMonth() && "hors", j < auj && "passe", j === auj && "auj", multi ? coches.has(j) && "coche" : j === sel && "sel"].filter(Boolean).join(" ");
-    cases.push(`<button type="button" class="${cls}" data-j="${j}" aria-pressed="${multi ? coches.has(j) : j === sel}" aria-label="${esc(joli(j))}${cr.length ? `, ${cr.length} créneau(x)` : ""}">${d.getDate()}<span class="dots">${cr.slice(0,4).map(c => `<span class="dot" style="--c:${(STATUT[c.statut] || STATUT.a_faire)[1]}"></span>`).join("")}</span></button>`);
+  const r = data.reglages, A = auj();
+  if (data.profil && !data.profil.admin) $("titre").textContent = `Places BU · ${data.profil.libelle}`;
+  // en-tête
+  const shotAuj = data.creneaux.some(c => c.jour === A && c.shotgun && !reelles(c).length && c.statut !== "conflit");
+  $("pill").className = "pill " + (!r.actif ? "p-off" : r.simulation ? "p-test" : "p-on");
+  $("pill").textContent = !r.actif ? "Robot en pause" : r.simulation ? "Mode test" : "● Robot actif";
+  $("etatS").textContent = !r.actif ? "Rien ne sera réservé" : `Prochain passage : cette nuit à minuit (${court(plus(A, 8))})${shotAuj ? " · shotgun en cours" : ""}`;
+  // pages
+  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("fab").hidden = page !== "acc";
+  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl"));
+  rendreAlertes(); rendreListe(); rendreReglages();
+  if (detId != null) rendreDetail();
+  if (!$("fRes").hidden) rendreRes();
+}
+
+function rendreAlertes() {
+  const r = data.reglages, A = auj(), al = [];
+  if (!r.email) al.push(["a-warn", "Renseigne ton e-mail universitaire", "La BU n'accepte que les adresses @u-bordeaux.fr.", `<button type="button" class="btn acc" data-al="regl">Ouvrir les réglages</button>`]);
+  else if (!r.actif) al.push(["a-info", "Le robot est en pause", "Rien ne sera réservé tant qu'il n'est pas actif.", `<button type="button" class="btn" data-al="activer">Activer le robot</button>`]);
+  if (r.actif && r.simulation) al.push(["a-sim", "Mode test", "Le robot fait semblant : rien n'est réservé pour de vrai.", `<button type="button" class="btn ghost" data-al="reel">Passer en réel</button>`, true]);
+  const conf = data.creneaux.filter(c => c.jour >= A && aConfirmer(c));
+  if (conf.length) al.push(["a-warn", `${pl(conf.length, "réservation")} à confirmer ✉️`,
+    "Dans l'e-mail Affluences, appui long sur « Confirmer » › Copier le lien. Ensuite, les suivantes se confirmeront seules pendant 30 jours.",
+    `<button type="button" class="btn acc" data-al="coller">Coller le lien</button><button type="button" class="btn ghost" data-al="vu" data-ids="${conf.map(c => c.id).join(",")}">Déjà fait</button>
+     <div id="alZ" hidden style="display:flex;gap:8px;width:100%"><input type="url" id="alL" placeholder="Colle le lien ici" autocomplete="off" inputmode="url"><button type="button" class="btn acc" data-al="confirmer">OK</button></div>`]);
+  for (const c of data.creneaux.filter(c => c.jour >= A && c.statut === "conflit"))
+    al.push(["a-ko", `Déjà réservé ailleurs · ${court(c.jour)} ${hh(c.debut)}–${hh(c.fin)}`, "Tu as déjà une réservation Affluences sur ces horaires, faite hors du robot. Annule-la avec le lien de l'e-mail Affluences si tu veux que le robot s'en charge.", `<button type="button" class="btn ghost" data-det="${c.id}">Voir</button>`]);
+  if (r.confiance_jusqua) { const j = new Date(r.confiance_jusqua), jours = (j - Date.now()) / 864e5;
+    if (jours < 3) al.push(["a-info", `La confirmation automatique expire le ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}`, "Au prochain e-mail Affluences, colle son lien « Confirmer » dans Réglages pour la renouveler.", `<button type="button" class="btn ghost" data-al="conf">Ouvrir</button>`]); }
+  $("alertes").innerHTML = al.map(([k, t, p, b, compact]) => compact
+    ? `<div class="alerte ${k} compact"><p><b>${esc(t)}</b> · ${esc(p)}</p>${b}</div>`
+    : `<div class="alerte ${k}"><b>${esc(t)}</b><p>${esc(p)}</p><div class="acts">${b}</div></div>`).join("");
+  $("alertes").hidden = !al.length;
+  const n = al.filter(a => a[0] === "a-warn" || a[0] === "a-ko").length;
+  $("nbAct").hidden = !n; $("nbAct").textContent = n;
+}
+$("alertes").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.det) return ouvrirDetail(+b.dataset.det);
+  const k = b.dataset.al;
+  if (k === "regl") { allerA("regl"); $("email").focus(); }
+  else if (k === "activer") basculerRobot();
+  else if (k === "reel") enregistrerReglages({simulation: false}, "Mode réel : le robot réserve pour de vrai.");
+  else if (k === "conf") { allerA("regl"); $("confD").hidden = false; $("confL").focus(); }
+  else if (k === "vu") { for (const id of b.dataset.ids.split(",")) vus.add(id); try { localStorage.setItem("placebu_confirmees", JSON.stringify([...vus])); } catch {} rendre(); }
+  else if (k === "confirmer") confirmerLien($("alL").value, b);
+  else if (k === "coller") {
+    let t = ""; try { t = (await navigator.clipboard.readText()).trim(); } catch {}
+    if (/^https?:\/\//.test(t)) return confirmerLien(t, b);
+    $("alZ").hidden = false; $("alL").focus(); toast("Colle le lien dans le champ, puis touche OK.");
   }
-  $("cal").innerHTML = ["L","M","M","J","V","S","D"].map((x, k) => multi ? `<button type="button" class="dow clic" data-dow="${k}" aria-label="Cocher tous les ${["lundis","mardis","mercredis","jeudis","vendredis","samedis","dimanches"][k]} à venir du mois">${x}</button>` : `<div class="dow">${x}</div>`).join("") + cases.join("");
-  // jour sélectionné
-  const ouvre = plus(sel, -7);
-  $("jourT").textContent = cap(joli(sel));
-  $("jourS").textContent = sel < auj ? "Ce jour est passé." : ouvre > auj ? `Le robot réservera dans la nuit du ${joli(plus(ouvre, -1), {day:"numeric", month:"long"})} au ${joli(ouvre, {day:"numeric", month:"long"})}, à minuit.` : sel === auj ? "C'est aujourd'hui : utilise l'onglet Shotgun." : "Les réservations pour ce jour sont déjà ouvertes.";
-  $("jourNote").innerHTML = sel > auj && ouvre <= auj ? `<div class="note">Minuit est déjà passé pour ce jour. Tu peux tenter tout de suite : le robot prendra les plus longs morceaux libres.<br><button type="button" class="mini on" id="maintenant">Tenter maintenant</button></div>` : "";
-  const actPlan = (c) => `<button type="button" class="mini${c.shotgun ? " on" : ""}" data-shot="${esc(c.id)}" aria-pressed="${!!c.shotgun}">Shotgun ${c.shotgun ? "activé" : "désactivé"}</button><button type="button" class="mini" data-test="${esc(c.jour)}">Tester</button><button type="button" class="mini" data-suppr="${esc(c.id)}">Supprimer</button>`;
-  const cr = data.creneaux.filter(c => c.jour === sel);
-  $("slots").innerHTML = cr.length ? cr.map(c => carteCreneau(c, actPlan)).join("") : `<li class="vide">Rien de prévu ce jour-là.<br>Compose ton créneau à droite.</li>`;
-  // shotgun aujourd'hui
+});
+
+function rendreListe() {
+  const A = auj(), cr = data.creneaux.filter(c => c.jour >= A).sort((a, b) => (a.jour + a.debut).localeCompare(b.jour + b.debut));
+  if (!cr.length) { $("liste").innerHTML = `<div class="vide"><b>Rien de prévu</b>Touche « ＋ Réserver » pour programmer tes prochaines places.</div>`; return; }
+  const jours = [...new Set(cr.map(c => c.jour))];
+  $("liste").innerHTML = jours.map(j => {
+    const t = j === A ? `Aujourd'hui · ${court(j)}` : j === plus(A, 1) ? `Demain · ${court(j)}` : court(j);
+    return `<div class="jour">${esc(t)}</div><div class="card" style="padding-top:2px;padding-bottom:2px">${cr.filter(c => c.jour === j).map(c => { const [lab, cl] = statut(c);
+      return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; }).join("")}</div>`;
+  }).join("");
+}
+$("liste").addEventListener("click", (e) => { const b = e.target.closest("[data-det]"); if (b) ouvrirDetail(+b.dataset.det); });
+
+// ---- détail d'une réservation
+let detId = null, confirmSupprC = false;
+function ouvrirDetail(id) { detId = id; confirmSupprC = false; rendreDetail(); ouvrirFeuille("fDet"); }
+const mmss = (x) => x >= 60 ? `${Math.floor(x/60)} min${x%60 ? " " + String(x%60).padStart(2,"0") + " s" : ""}` : `${x} s`;
+function rendreDetail() {
+  const c = data.creneaux.find(x => x.id === detId); if (!c) return fermerFeuille("fDet");
+  const A = auj(), [lab, cl] = statut(c), re = reelles(c), resas = c.resas || [];
+  const d0 = mn(c.debut), d1 = mn(c.fin), L = d1 - d0, p = data.paris_heure ? mn(data.paris_heure) : 0;
+  $("fDetT").textContent = cap(joli(c.jour));
   const ap = data.apprentissage;
-  if (ap) { const mmss = (x) => x >= 60 ? `${Math.floor(x/60)} min${x%60 ? " " + String(x%60).padStart(2,"0") + " s" : ""}` : `${x} s`;
-    $("shotInfo").textContent = `Le robot réessaie toutes les 5 secondes pendant ${mmss(ap.fenetre_s)} après chaque heure pile et demie. ` +
-      (ap.nb_obs >= 20 ? `Durée apprise sur ${ap.nb_obs} libérations observées (la plupart arrivent en ${mmss(ap.mediane_s)}, 95 % avant ${mmss(ap.p95_s)}).`
-                       : `Il note chaque place libérée pour ajuster cette durée tout seul (${ap.nb_obs}/20 observations pour commencer à apprendre).`) +
-      " Il prend le morceau libre le plus long (1 h minimum), puis enchaîne jusqu'à couvrir toute ta plage."; }
-  $("shotT").textContent = `Aujourd'hui, ${joli(auj, {weekday:"long", day:"numeric", month:"long"})} · ${hh(data.paris_heure || "")}`;
-  // Une fois réservé, plus aucun essai : on n'offre plus « Essayer maintenant ». « Arrêter » met le shotgun en pause sans effacer l'historique.
-  const actShot = (c) => c.statut === "reserve" ? `<span class="d">✓ Réservé : le robot ne fait plus d'essai sur ce créneau.</span>`
-    : c.shotgun ? `<button type="button" class="mini on" data-go="${esc(c.jour)}">Essayer maintenant</button><button type="button" class="mini" data-shot="${esc(c.id)}">Arrêter</button>`
-    : `<button type="button" class="mini on" data-shot="${esc(c.id)}">Relancer le shotgun</button><button type="button" class="mini" data-suppr="${esc(c.id)}">Supprimer</button>`;
-  const crs = data.creneaux.filter(c => c.jour === auj);
-  $("shotList").innerHTML = crs.length ? crs.map(c => carteCreneau(c, actShot)).join("") : `<li class="vide">Aucun shotgun en cours.<br>Choisis ta plage à droite et lance-le.</li>`;
-  // composeur
-  if (onglet === "shot") { $("compT").textContent = "Nouveau shotgun pour aujourd'hui"; $("h1T").textContent = "Plage voulue aujourd'hui"; $("go").textContent = "Lancer le shotgun"; }
-  else { const n = multi ? coches.size : 1; $("compT").textContent = multi ? `Nouveau créneau · ${n} jour(s)` : `Nouveau créneau · ${joli(sel, {weekday:"short", day:"numeric", month:"short"})}`; $("h1T").textContent = "Horaire"; $("go").textContent = multi ? `Programmer sur ${n} jour(s)` : "Programmer ce créneau"; }
-  // réglages et journal
-  if (!reglSale && !$("regl").contains(document.activeElement)) {
-    $("email").value = r.email ?? ""; $("prenom").value = r.prenom ?? ""; $("nom").value = r.nom ?? "";
-    $("defaut").value = (r.places_defaut || []).map(numDe).join(", "); setSw($("simulation"), r.simulation);
+  const peutEssayer = !re.length && c.statut !== "simule" ? estOuvert(c.jour) : false;
+  $("detC").innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px"><span style="font:700 26px Outfit,Inter,sans-serif">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><span class="st ${cl}" style="margin-left:auto">${esc(lab)}</span></div>
+    ${resas.length || c.jour === A ? `<div class="barre">${resas.map(r => `<i class="${r.simulee ? "sim" : ""}" style="left:${(mn(r.debut)-d0)/L*100}%;width:${(mn(r.fin)-mn(r.debut))/L*100}%"></i>`).join("")}${c.jour === A && p > d0 && p < d1 ? `<b style="left:${(p-d0)/L*100}%"></b>` : ""}</div>` : ""}
+    ${resas.length ? `<div class="morceaux">${resas.map(r => `<span class="morceau">${esc(hh(r.debut))}–${esc(hh(r.fin))} · place ${esc(nomCourt(r.place))}${r.simulee ? " (test)" : ""}</span>`).join("")}</div>` : ""}
+    <div><div class="k">Places demandées</div>${esc(placesVoulues(c))}${c.toute_place ? ", sinon n'importe quelle place libre" : ""}</div>
+    ${c.detail ? `<div><div class="k">Dernier passage du robot</div>${esc(c.detail)}</div>` : quand(c.jour) ? `<div><div class="k">Quand</div>${esc(quand(c.jour))}, 7 jours avant.</div>` : ""}
+    ${aConfirmer(c) ? `<div class="alerte a-warn"><b>À confirmer par e-mail</b><p>Colle le lien « Confirmer » de l'e-mail Affluences sur l'accueil ou dans Réglages › Confirmation automatique.</p></div>` : ""}
+    ${!re.length ? `<div class="opt" style="padding-top:4px"><span><b>${c.jour === A ? "Shotgun" : "Réessayer le jour même si c'est complet"}</b><small>${ap ? `Essais toutes les 5 s pendant ${mmss(ap.fenetre_s)} après chaque heure pile et demie${ap.nb_obs >= 20 ? ` (durée apprise sur ${ap.nb_obs} libérations)` : ""}.` : "Essais juste après chaque heure pile et demie."}</small></span><button type="button" class="sw" id="dShot" role="switch" aria-checked="${!!c.shotgun}" aria-label="Shotgun"></button></div>` : ""}
+    <div class="acts2">
+      ${peutEssayer ? `<button type="button" class="btn acc big" id="dGo">Essayer maintenant</button>` : ""}
+      ${re.length ? `<p class="aide">✓ Place obtenue : le robot ne fait plus d'essai sur ce créneau.</p>` : ""}
+      <button type="button" class="btn danger" id="dSuppr">${confirmSupprC ? "Confirmer la suppression" : "Supprimer"}</button>
+      ${confirmSupprC && re.length ? `<p class="aide" style="color:var(--ko)">La réservation déjà faite reste active chez Affluences : annule-la aussi avec le lien de l'e-mail Affluences.</p>` : ""}
+    </div>`;
+}
+$("detC").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return; const id = detId;
+  if (b.id === "dShot") action(() => appel("basculer", {id, champ: "shotgun"}));
+  else if (b.id === "dGo") { const c = data.creneaux.find(x => x.id === id); b.disabled = true; b.textContent = "Essai en cours…";
+    if (data.reglages.simulation) toast("Mode test : rien ne sera réservé pour de vrai.");
+    await action(() => appel("lancer", {mode: "maintenant", date: c.jour}), "Essai terminé.");
   }
-  { const j = r.confiance_jusqua ? new Date(r.confiance_jusqua) : null, attente = data.creneaux.some(c => (c.resas || []).some(x => x.a_confirmer && !x.simulee && c.jour >= auj));
-    $("confS").textContent = j ? `Active jusqu'au ${j.toLocaleDateString("fr-FR", {day: "numeric", month: "long"})} ✓ Les réservations du robot se confirment seules. Après cette date, refais-le avec le prochain e-mail Affluences.`
-      : "Inactive. Quand Affluences t'envoie un e-mail de confirmation, copie le lien du bouton « Confirmer » (appui long › Copier le lien) et colle-le ici : je confirme la réservation, puis les suivantes se confirmeront seules pendant 30 jours.";
-    $("confB").textContent = j ? "Renouveler avec ce lien" : "Confirmer et activer";
-    $("confZ").style.borderColor = !j && attente ? "var(--accent, #c60)" : ""; }
+  else if (b.id === "dSuppr") {
+    if (!confirmSupprC) { confirmSupprC = true; return rendreDetail(); }
+    fermerFeuille("fDet"); action(() => appel("retirer", {id}), "Créneau supprimé.");
+  }
+});
+
+// ---- « ＋ Réserver » en 3 étapes
+const res = {jours: new Set(), vue: new Date(), a: "09:00", b: "13:00", autre: false, ou: "tout", places: []};
+const defautOu = () => (data.reglages.places_defaut || []).length ? "fav" : "tout";
+const H = []; for (let t = 510; t <= 1230; t += 30) H.push(hm(t));
+$("debut").innerHTML = H.slice(0,-1).map(h => `<option value="${h}">${hh(h)}</option>`).join("");
+$("fin").innerHTML = H.slice(1).map(h => `<option value="${h}">${hh(h)}</option>`).join("");
+const prochaineDemi = () => hm(Math.min(1200, Math.max(510, Math.ceil(mn(data.paris_heure || "08:30") / 30) * 30)));
+function ouvrirRes(jour) {
+  res.jours = new Set(jour ? [jour] : []); res.vue = parse(auj()); res.a = "09:00"; res.b = "13:00"; res.autre = false; res.ou = defautOu(); res.places = [];
+  setSw($("oToute"), true); setSw($("oShot"), true); rendreRes(); ouvrirFeuille("fRes");
+}
+$("fab").addEventListener("click", () => ouvrirRes());
+function rendreRes() {
+  const A = auj(), r = data.reglages, J = [...res.jours].sort(), aujSeul = J.length === 1 && J[0] === A, avecAuj = res.jours.has(A);
+  // calendrier
+  const v = res.vue; $("mois").textContent = `${MOIS[v.getMonth()]} ${v.getFullYear()}`;
+  $("prec").disabled = v.getFullYear() * 12 + v.getMonth() <= parse(A).getFullYear() * 12 + parse(A).getMonth();
+  const d0 = new Date(v.getFullYear(), v.getMonth(), 1), dec = (d0.getDay() + 6) % 7, cases = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(v.getFullYear(), v.getMonth(), 1 - dec + i); if (i >= 35 && d.getMonth() !== v.getMonth()) break;
+    const j = iso(d), n = data.creneaux.filter(c => c.jour === j).length, off = j < A || j > plus(A, 90);
+    cases.push(`<button type="button" class="j${d.getMonth() !== v.getMonth() ? " hors" : ""}${j === A ? " auj" : ""}${res.jours.has(j) ? " coche" : ""}" data-j="${j}" ${off ? "disabled" : ""} aria-pressed="${res.jours.has(j)}" aria-label="${esc(joli(j))}${n ? `, ${pl(n, "créneau")} déjà prévu` : ""}">${d.getDate()}<span class="dots">${n ? `<span class="dot"></span>` : ""}</span></button>`);
+  }
+  $("cal").innerHTML = ["L","M","M","J","V","S","D"].map((x, k) => `<button type="button" class="dow" data-dow="${k}" aria-label="Tous les ${["lundis","mardis","mercredis","jeudis","vendredis","samedis","dimanches"][k]} du mois">${x}</button>`).join("") + cases.join("");
+  // horaire
+  const pre = [...(avecAuj ? [["Dès maintenant", prochaineDemi(), "20:30"]] : []), ...PRESETS];
+  $("presets").innerHTML = pre.map(([n, a, b]) => `<button type="button" class="chip" data-a="${a}" data-b="${b}" aria-pressed="${!res.autre && res.a === a && res.b === b}">${n} <small>${hh(a)}–${hh(b)}</small></button>`).join("") + `<button type="button" class="chip" data-autre="1" aria-pressed="${res.autre}">Autre…</button>`;
+  $("hAutre").hidden = !res.autre; $("debut").value = res.a; $("fin").value = res.b;
+  const d = mn(res.b) - mn(res.a);
+  $("duree").textContent = d <= 0 ? "La fin doit être après le début" : d > 720 ? "12 h maximum" : `soit ${Math.floor(d/60) ? Math.floor(d/60) + " h" : ""}${d%60 ? " 30" + (d < 60 ? " min" : "") : ""}`;
+  $("duree").style.color = d <= 0 || d > 720 ? "var(--ko)" : "";
+  // où
+  const fav = (r.places_defaut || []).map(numDe);
+  $("ou").innerHTML = [fav.length ? ["fav", `Mes favorites (${fav.join(", ")})`] : null, ["tout", "N'importe où"], ["plan", res.places.length ? `Sur le plan : ${res.places.join(", ")} ✎` : "Choisir sur le plan…"]].filter(Boolean)
+    .map(([k, t]) => `<button type="button" class="chip" data-ou="${k}" aria-pressed="${res.ou === k}">${esc(t)}</button>`).join("");
+  $("oTouteZ").hidden = res.ou === "tout"; $("oShotZ").hidden = !J.length || aujSeul;
+  // résumé
+  const ouverts = J.filter(j => j !== A && estOuvert(j)), futurs = J.filter(j => !estOuvert(j));
+  const lieu = res.ou === "fav" ? `places ${fav.join(" puis ")}` : res.ou === "plan" && res.places.length ? `places ${res.places.join(" puis ")}` : "n'importe quelle place";
+  const sinon = res.ou !== "tout" && sw($("oToute")) ? ", sinon la plus proche" : "";
+  const fmt = (l) => l.map(j => joli(j, {day:"numeric", month:"short"})).join(", ");
+  const lignes = [];
+  if (J.length) lignes.push(`<b>${pl(J.length, "jour")} · ${hh(res.a)}–${hh(res.b)} · ${esc(lieu)}${sinon}.</b>${d > 480 ? ` ${Math.ceil(d/480)} réservations enchaînées par jour (8 h max chacune).` : ""}`);
+  if (avecAuj) lignes.push(`<b>Aujourd'hui</b> : essai tout de suite, puis à chaque heure pile et demie.`);
+  if (ouverts.length) lignes.push(`<b>${fmt(ouverts)}</b> : déjà ouvert${ouverts.length > 1 ? "s" : ""}, ${r.actif ? "essai tout de suite" : "essai dès que tu actives le robot"}.`);
+  if (futurs.length) lignes.push(`<b>${fmt(futurs)}</b> : à minuit, 7 jours avant.`);
+  if (J.length && !aujSeul && sw($("oShot"))) lignes.push("Si c'est complet, le robot réessaie le jour même.");
+  if (J.length && r.simulation) lignes.push("Mode test : rien ne sera réservé pour de vrai.");
+  $("recap").innerHTML = lignes.length ? lignes.join("<br>") : "Choisis au moins un jour.";
+  $("go").disabled = !J.length || d <= 0 || d > 720 || (res.ou === "plan" && !res.places.length);
+  $("go").textContent = !J.length ? "Choisis au moins un jour" : aujSeul ? "Lancer le shotgun" : `Programmer ${pl(J.length, "réservation")}`;
+}
+$("cal").addEventListener("click", (e) => {
+  const w = e.target.closest("[data-dow]"), A = auj();
+  if (w) { const k = +w.dataset.dow, v = res.vue, js = [];
+    for (let d = new Date(v.getFullYear(), v.getMonth(), 1); d.getMonth() === v.getMonth(); d.setDate(d.getDate()+1)) if ((d.getDay()+6)%7 === k && iso(d) > A) js.push(iso(d));
+    const tous = js.every(j => res.jours.has(j)); for (const j of js) tous ? res.jours.delete(j) : res.jours.add(j); return rendreRes(); }
+  const b = e.target.closest("[data-j]"); if (!b || b.disabled) return;
+  const j = b.dataset.j; res.jours.has(j) ? res.jours.delete(j) : res.jours.add(j);
+  if (j === A && res.jours.has(j) && res.a === "09:00" && res.b === "13:00") { res.a = prochaineDemi(); res.b = "20:30"; }
+  rendreRes();
+});
+$("prec").addEventListener("click", () => { res.vue = new Date(res.vue.getFullYear(), res.vue.getMonth()-1, 1); rendreRes(); });
+$("suiv").addEventListener("click", () => { res.vue = new Date(res.vue.getFullYear(), res.vue.getMonth()+1, 1); rendreRes(); });
+$("presets").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; if (c.dataset.autre) res.autre = !res.autre; else { res.autre = false; res.a = c.dataset.a; res.b = c.dataset.b; } rendreRes(); });
+$("debut").addEventListener("change", () => { res.a = $("debut").value; rendreRes(); });
+$("fin").addEventListener("change", () => { res.b = $("fin").value; rendreRes(); });
+$("ou").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; if (c.dataset.ou === "plan") return ouvrirPlan("res", res.places); res.ou = c.dataset.ou; rendreRes(); });
+for (const id of ["oToute", "oShot"]) $(id).addEventListener("click", () => { setSw($(id), !sw($(id))); rendreRes(); });
+$("go").addEventListener("click", async () => {
+  const A = auj(), J = [...res.jours].sort(), d = mn(res.b) - mn(res.a), r = data.reglages;
+  if (!r.email && !r.simulation) { toast("Renseigne d'abord ton e-mail universitaire dans Réglages."); return; }
+  if (res.jours.has(A) && d < 60) return toast("Pour aujourd'hui, il faut au moins 1 h.");
+  let places; try { places = res.ou === "plan" ? ids(res.places) : []; } catch (err) { return toast(err.message); }
+  const toute = res.ou === "tout" ? true : sw($("oToute")), shotAutres = sw($("oShot"));
+  $("go").disabled = true; $("go").textContent = "Envoi…";
+  const ok = await action(async () => {
+    const autres = J.filter(j => j !== A);
+    if (res.jours.has(A)) await appel("ajouter", {jours: [A], debut: res.a, fin: res.b, places, toute_place: toute, shotgun: true});
+    if (autres.length) await appel("ajouter", {jours: autres, debut: res.a, fin: res.b, places, toute_place: toute, shotgun: shotAutres});
+    fermerFeuille("fRes");
+    const essais = [...(res.jours.has(A) ? [A] : []), ...(r.actif ? autres.filter(estOuvert) : [])];
+    if (essais.length) { toast(`Programmé ✓ Essai immédiat sur ${pl(essais.length, "jour")}…`); for (const j of essais) await appel("lancer", {mode: "maintenant", date: j}); }
+  }, `${pl(J.length, "réservation programmée", "réservations programmées")} ✓${r.actif ? "" : " Active le robot pour qu'il réserve."}`);
+  if (!ok) rendreRes();
+});
+
+// ---- réglages
+let saisie = false;
+function rendreReglages() {
+  const r = data.reglages;
+  if (!saisie && !$("pRegl").contains(document.activeElement)) { $("email").value = r.email ?? ""; $("prenom").value = r.prenom ?? ""; $("nom").value = r.nom ?? ""; }
+  const fav = (r.places_defaut || []).map(numDe);
+  $("favS").textContent = fav.length ? `${fav.join(", ")} · utilisées quand tu choisis « Mes favorites »` : "Aucune · choisis-les une fois sur le plan";
+  setSw($("robot"), r.actif); setSw($("simulation"), r.simulation);
+  const j = r.confiance_jusqua ? new Date(r.confiance_jusqua) : null;
+  $("confS").textContent = j ? `Active jusqu'au ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}` : "Inactive · colle le lien d'un e-mail Affluences";
+  $("confE").textContent = j ? "✓" : "›"; $("confE").className = j ? "ok" : "chev";
+  $("confB").textContent = j ? "Renouveler avec ce lien" : "Confirmer et activer";
+  const ps = data.profils; $("prof").hidden = !ps;
+  if (ps) { $("profS").textContent = ps.map(p => p.libelle).join(", "); rendreProfils(); }
   $("journal").innerHTML = data.journal.length ? data.journal.map(l => `<li><b>${esc(new Date(l.ts).toLocaleString("fr-FR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}))}</b>${esc(l.message)}</li>`).join("") : "<li>Rien pour l'instant.</li>";
-  majHoraire(); rendrePlan();
 }
-
-async function action(fn, ok) { try { await fn(); if (ok) toast(ok); await charger(); } catch (err) { toast("Oups : " + err.message); } }
-const ids = (liste) => liste.map(n => { const p = placeDe(n); if (!p) throw new Error(`place ${n} inconnue`); return p.id; });
-
-function ouvrir(tab) {
-  onglet = tab;
-  if (tab === "shot") { const p = data ? mn(data.paris_heure) : 600; const st = Math.max(510, Math.ceil(p / 30) * 30); $("debut").value = hm(Math.min(st, 1200)); $("fin").value = "20:30"; }
-  else { $("debut").value = "09:00"; $("fin").value = "13:00"; }
-  if (data) rendre();
+async function enregistrerReglages(extra = {}, message = "") {
+  if (!data?.reglages) return false;
+  const email = $("email").value.trim();
+  if (email && !/^[^\s@]+@([a-z0-9-]+\.)*u-bordeaux\.fr$/i.test(email)) { toast("La BU n'accepte que ton adresse @u-bordeaux.fr (ex. prenom.nom@etu.u-bordeaux.fr)."); $("sauve").textContent = "Adresse refusée : il faut une adresse @u-bordeaux.fr"; return false; }
+  const p = {...data.reglages, email, prenom: $("prenom").value, nom: $("nom").value, ...extra};
+  delete p.confiance_jusqua;
+  if (extra.actif && !p.email) { toast("Renseigne d'abord ton e-mail."); return false; }
+  $("sauve").textContent = "Enregistrement…";
+  try { await appel("regler", {p}); } catch (err) { $("sauve").textContent = ""; toast("Oups : " + err.message); return false; }
+  saisie = false; $("sauve").textContent = "Enregistré ✓";
+  if (message) toast(message);
+  await charger().catch(() => {});
+  return true;
 }
-$("tPlan").addEventListener("click", () => ouvrir("plan"));
-$("tShot").addEventListener("click", () => ouvrir("shot"));
-$("tRegl").addEventListener("click", () => { $("regl").open = true; $("regl").scrollIntoView({behavior: "smooth", block: "start"}); });
+for (const id of ["email", "prenom", "nom"]) { $(id).addEventListener("input", () => { saisie = true; $("sauve").textContent = ""; }); $(id).addEventListener("change", () => enregistrerReglages()); }
+function basculerRobot() {
+  const actif = !data.reglages.actif;
+  if (actif && !(($("email").value || data.reglages.email) || "").includes("@")) { allerA("regl"); $("email").focus(); return toast("Renseigne d'abord ton e-mail universitaire."); }
+  enregistrerReglages({actif}, actif ? (data.reglages.simulation ? "Robot activé, en mode test." : "Robot activé ✓") : "Robot en pause.");
+}
+$("robot").addEventListener("click", basculerRobot);
+$("simulation").addEventListener("click", () => { const s = !data.reglages.simulation; enregistrerReglages({simulation: s}, s ? "Mode test : rien ne sera réservé pour de vrai." : "Mode réel : le robot réserve pour de vrai."); });
+$("favB").addEventListener("click", () => ouvrirPlan("fav", (data.reglages.places_defaut || []).map(numDe)));
+$("confR").addEventListener("click", () => { $("confD").hidden = !$("confD").hidden; });
+$("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
+$("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
+function allerA(p) { page = p; if (data) rendre(); scrollTo({top: 0}); }
+$("tAcc").addEventListener("click", () => allerA("acc"));
+$("tRegl").addEventListener("click", () => allerA("regl"));
+$("etat").addEventListener("click", () => allerA("regl"));
+
+// ---- confirmation automatique : le lien de l'e-mail Affluences fait du robot un « appareil de confiance » (30 jours)
+async function confirmerLien(lien, bouton) {
+  lien = String(lien || "").trim();
+  if (!lien) return toast("Colle d'abord le lien du bouton « Confirmer » de l'e-mail Affluences.");
+  if (bouton) bouton.disabled = true;
+  try {
+    const r = await appel("confiance", {lien});
+    toast(`${r.confirmee ? "Réservation confirmée. " : ""}Confirmation automatique active jusqu'au ${new Date(r.jusqua).toLocaleDateString("fr-FR", {day: "numeric", month: "long"})} ✓`);
+    $("confL").value = ""; $("confD").hidden = true;
+    await charger();
+  } catch (err) { toast(err.message); }
+  finally { if (bouton) bouton.disabled = false; }
+}
+$("confB").addEventListener("click", () => confirmerLien($("confL").value, $("confB")));
+
 // ---- notifications push (seulement dans l'app servie en https, installée sur l'écran d'accueil)
 const b64 = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
 async function etatNotif() {
@@ -498,27 +701,14 @@ $("notifB").addEventListener("click", async () => {
   } catch (err) { toast("Notifications : " + err.message); }
 });
 if (CLE) etatNotif().catch(() => {});
-// ---- confirmation automatique : le lien de l'e-mail Affluences fait du robot un « appareil de confiance » (30 jours)
-$("confB").addEventListener("click", async () => {
-  const lien = $("confL").value.trim();
-  if (!lien) return toast("Colle d'abord le lien du bouton « Confirmer » de l'e-mail Affluences.");
-  if (reglSale && !(await enregistrerReglages(true))) return;
-  $("confB").disabled = true;
-  try {
-    const r = await appel("confiance", {lien});
-    $("confL").value = "";
-    toast(`${r.confirmee ? "Réservation confirmée. " : ""}Confirmation automatique active jusqu'au ${new Date(r.jusqua).toLocaleDateString("fr-FR", {day: "numeric", month: "long"})} ✓`);
-    await charger();
-  } catch (err) { toast(err.message); }
-  finally { $("confB").disabled = false; }
-});
-// ---- QR codes de liaison (générés sur l'appareil, rien n'est envoyé ailleurs)
+
+// ---- QR codes de liaison et profils (générés sur l'appareil, rien n'est envoyé ailleurs)
 const lienDe = (cle) => `${APP_URL}#cle=${cle}`;
 function dessinerQR(el, texte) { const q = qrcode(0, "M"); q.addData(texte); q.make(); el.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); }
 $("qrB").addEventListener("click", () => { if (!CLE) return; $("qrZ").hidden = !$("qrZ").hidden; if (!$("qrZ").hidden) dessinerQR($("qrI"), lienDe(CLE)); });
 if (!CLE || CLE === CLE_INTEGREE) $("oublier").hidden = true;
 $("oublier").addEventListener("click", () => {
-  if ($("oublier").dataset.ok !== "1") { $("oublier").dataset.ok = "1"; $("oublier").textContent = "Confirmer : délier cet appareil ?"; return; }
+  if ($("oublier").dataset.ok !== "1") { $("oublier").dataset.ok = "1"; $("oublier").firstElementChild.firstChild.textContent = "Confirmer : délier cet appareil ?"; return; }
   try { localStorage.removeItem("placebu_cle"); } catch {}
   location.replace(location.pathname);
 });
@@ -530,9 +720,7 @@ function montrerProfil(libelle, cle) {
   $("profQ").scrollIntoView({behavior: "smooth", block: "nearest"});
 }
 function rendreProfils() {
-  const ps = data.profils; $("prof").hidden = !ps;
-  if (!ps) return;
-  $("profL").innerHTML = ps.map(p => `<li><span><b>${esc(p.libelle)}</b>${p.admin ? " (toi)" : ""}<small>${p.email ? esc(p.email) : "e-mail pas encore renseigné"} · ${p.actif ? (p.simulation ? "robot actif, simulation" : "robot actif") : "robot en pause"}</small></span>
+  $("profL").innerHTML = data.profils.map(p => `<li><span><b>${esc(p.libelle)}</b>${p.admin ? " (toi)" : ""}<small>${p.email ? esc(p.email) : "e-mail pas encore renseigné"} · ${p.actif ? (p.simulation ? "robot actif, mode test" : "robot actif") : "robot en pause"}</small></span>
     <span style="display:flex;gap:6px">${p.admin ? "" : `<button type="button" class="mini" data-pqr="${esc(p.id)}">QR</button><button type="button" class="mini" data-pdel="${esc(p.id)}">${confirmSuppr === p.id ? "Confirmer ?" : "Supprimer"}</button>`}</span></li>`).join("");
 }
 $("profL").addEventListener("click", (e) => {
@@ -550,99 +738,6 @@ $("profC").addEventListener("click", async () => {
   catch (err) { toast("Oups : " + err.message); }
 });
 
-$("cal").addEventListener("click", (e) => {
-  const w = e.target.closest("[data-dow]");
-  if (w) { const k = +w.dataset.dow, auj = data.paris_aujourdhui; const jours = [];
-    for (let d = new Date(vue.getFullYear(), vue.getMonth(), 1); d.getMonth() === vue.getMonth(); d.setDate(d.getDate()+1)) if ((d.getDay()+6)%7 === k && iso(d) > auj) jours.push(iso(d));
-    const tous = jours.every(j => coches.has(j)); for (const j of jours) tous ? coches.delete(j) : coches.add(j); return rendre(); }
-  const b = e.target.closest("[data-j]"); if (!b) return;
-  const j = b.dataset.j;
-  if (sw($("multi"))) { if (j <= data.paris_aujourdhui) return toast("Choisis des jours à venir."); coches.has(j) ? coches.delete(j) : coches.add(j); sel = j; return rendre(); }
-  sel = j; const d = parse(sel);
-  if (d.getMonth() !== vue.getMonth()) { vue = new Date(d.getFullYear(), d.getMonth(), 1); charger().catch(err => toast(err.message)); } else rendre();
-});
-$("prec").addEventListener("click", () => { vue = new Date(vue.getFullYear(), vue.getMonth()-1, 1); charger().catch(err => toast(err.message)); });
-$("suiv").addEventListener("click", () => { vue = new Date(vue.getFullYear(), vue.getMonth()+1, 1); charger().catch(err => toast(err.message)); });
-
-function clicCarte(e) {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.suppr) {
-    const c = data.creneaux.find(x => x.id === +b.dataset.suppr), vraies = (c?.resas || []).filter(r => !r.simulee);
-    action(() => appel("retirer", {id: +b.dataset.suppr}), vraies.length
-      ? `Créneau retiré. Attention : ${vraies.length > 1 ? "ses réservations restent actives" : "sa réservation reste active"} chez Affluences, annule-la via le lien de l'e-mail Affluences.`
-      : "Créneau retiré.");
-  }
-  else if (b.dataset.shot) action(() => appel("basculer", {id: +b.dataset.shot, champ: "shotgun"}));
-  else if (b.dataset.test) { b.disabled = true; action(() => appel("lancer", {mode: "test", date: b.dataset.test}), "Test terminé : regarde le statut."); }
-  else if (b.dataset.go) { if (data.reglages.simulation) toast("Mode simulation : rien ne sera réservé pour de vrai."); b.disabled = true; action(() => appel("lancer", {mode: "maintenant", date: b.dataset.go}), "Essai terminé : regarde le résultat."); }
-}
-$("slots").addEventListener("click", clicCarte);
-$("shotList").addEventListener("click", clicCarte);
-$("jourNote").addEventListener("click", (e) => {
-  if (e.target.id !== "maintenant") return;
-  e.target.disabled = true;
-  action(() => appel("lancer", {mode: "maintenant", date: sel}), data.reglages.simulation ? "Simulation terminée : regarde le statut." : "Essai terminé : regarde le statut.");
-});
-
-$("ajout").addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (!data) return toast("Pas encore connecté.");
-  const a = $("debut").value, b = $("fin").value, d = mn(b) - mn(a), shot = onglet === "shot";
-  if (d <= 0) return toast("La fin doit être après le début.");
-  if (shot && d < 60) return toast("Il faut au moins 1 h.");
-  if (!choix.length && !(data.reglages.places_defaut || []).length && !sw($("oToute"))) return toast("Choisis au moins une place sur le plan.");
-  let pl; try { pl = ids(choix); } catch (err) { return toast(err.message); }
-  const jours = shot ? [data.paris_aujourdhui] : sw($("multi")) ? [...coches].sort() : [sel];
-  if (!jours.length) return toast("Coche au moins un jour dans le calendrier.");
-  if (!shot && jours.some(j => j <= data.paris_aujourdhui)) return toast("Pour aujourd'hui, utilise l'onglet Shotgun.");
-  $("go").disabled = true;
-  action(async () => {
-    await appel("ajouter", {jours, debut: a, fin: b, places: pl, toute_place: sw($("oToute")), shotgun: shot || sw($("oShot"))});
-    choix = []; coches.clear();
-    if (shot) { toast("Shotgun lancé : premier essai en cours…"); await appel("lancer", {mode: "maintenant", date: data.paris_aujourdhui}); return; }
-    // jours déjà ouverts à la réservation (J+7 au plus) : un essai immédiat, une seule fois, sans attendre minuit
-    const limite = new Date(data.paris_aujourdhui + "T12:00:00Z"); limite.setUTCDate(limite.getUTCDate() + 7);
-    const ouverts = jours.filter(j => j <= limite.toISOString().slice(0, 10));
-    if (ouverts.length && data.reglages.actif) {
-      toast(`Réservations déjà ouvertes : essai immédiat sur ${ouverts.length} jour(s)…`);
-      for (const j of ouverts) await appel("lancer", {mode: "maintenant", date: j});
-    }
-  }, shot ? (data.reglages.actif ? "Premier essai fait. Le robot continue à chaque demi-heure." : "Premier essai fait. Active le robot pour qu'il continue tout seul.")
-       : `${jours.length} créneau(x) programmé(s).` + (data.reglages.actif ? "" : " Active le robot pour qu'il réserve."))
-  .finally(() => { $("go").disabled = false; });
-});
-
-$("robot").addEventListener("click", async () => {
-  if (!data?.reglages) return;
-  if (reglSale && !(await enregistrerReglages(true))) return;
-  const r = data.reglages;
-  const actif = !r.actif;
-  if (actif && !(r.email || "").includes("@")) { $("regl").open = true; return toast("Renseigne d'abord ton e-mail dans Réglages."); }
-  action(() => appel("regler", {p: {...r, actif}}), actif ? "Robot activé." : "Robot en pause.");
-});
-// Les réglages s'enregistrent tout seuls dès qu'on quitte un champ (plus besoin de cliquer « Enregistrer »),
-// et le rafraîchissement automatique n'écrase jamais une saisie pas encore enregistrée.
-async function enregistrerReglages(silencieux = false) {
-  if (!data?.reglages) return false;
-  const email = $("email").value.trim();
-  if (email && !/^[^\s@]+@([a-z0-9-]+\.)*u-bordeaux\.fr$/i.test(email)) { toast("La BU n'accepte que ton adresse @u-bordeaux.fr (ex. prenom.nom@etu.u-bordeaux.fr)."); return false; }
-  let def; try { def = ids($("defaut").value.split(/[,;\s]+/).filter(Boolean)); } catch (err) { toast(err.message); return false; }
-  const p = {email, prenom: $("prenom").value, nom: $("nom").value, actif: data.reglages.actif, simulation: sw($("simulation")), places_defaut: def};
-  if (p.actif && !email) { toast("Renseigne ton e-mail."); return false; }
-  try { await appel("regler", {p}); } catch (err) { toast("Oups : " + err.message); return false; }
-  Object.assign(data.reglages, p); reglSale = false;
-  if (!silencieux) toast("Réglages enregistrés ✓");
-  await charger().catch(() => {});
-  return true;
-}
-for (const id of ["email", "prenom", "nom", "defaut"]) {
-  $(id).addEventListener("input", () => { reglSale = true; });
-  $(id).addEventListener("change", () => enregistrerReglages());
-}
-$("simulation").addEventListener("click", () => { reglSale = true; enregistrerReglages(); });
-$("reglages").addEventListener("submit", (e) => { e.preventDefault(); document.activeElement?.blur(); enregistrerReglages(); });
-
-rendrePlan(); majHoraire();
 // ---- liaison par QR code scanné dans l'app (le stockage de l'app installée est séparé de Safari)
 function relier(texte) {
   const m = String(texte).match(/cle=([0-9a-f]{20,})/);
@@ -663,7 +758,7 @@ $("scanB").addEventListener("click", async () => {
     await chargerJsQR();
     flux = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});
     const v = $("scanV"); v.srcObject = flux; await v.play();
-    $("scanZ").hidden = false; $("scanB").hidden = true; $("scanS").textContent = "Vise le QR code affiché sur ton Mac.";
+    $("scanZ").hidden = false; $("scanB").hidden = true; $("scanS").textContent = "Vise le QR code affiché sur l'autre appareil.";
     const cv = document.createElement("canvas"), ctx = cv.getContext("2d", {willReadFrequently: true});
     const tour = () => {
       if (!flux) return;
@@ -683,13 +778,14 @@ $("scanB").addEventListener("click", async () => {
   }
 });
 $("lienB").addEventListener("click", () => { if (!relier($("lienI").value)) $("scanS").textContent = "Ce lien ne contient pas de clé Place BU."; });
-if (!CLE) { $("lier").classList.add("vu"); document.querySelector("main").hidden = true; document.querySelector(".tabs").hidden = true; $("robot").disabled = true; $("robotS").textContent = "Pas encore reliée"; $("resume").textContent = "Il reste une étape pour relier l'app à ton robot."; }
-else charger().catch((err) => {
-  $("robotS").textContent = "Non connecté";
-  $("cnx").hidden = false; $("cnxT").textContent = "Impossible de joindre ton robot";
-  $("cnxS").textContent = `Vérifie ta connexion internet puis recharge la page. Détail : ${err.message}`;
-});
-setInterval(() => { if (!document.hidden && data) charger().catch(() => {}); }, 60000);
+
+// ---- démarrage
+if (!CLE) { $("lier").hidden = false; $("pill").textContent = "Pas encore reliée"; $("etatS").textContent = "Il reste une étape"; $("etat").disabled = true; }
+else {
+  $("app").hidden = false; $("nav").hidden = false;
+  charger().catch((err) => { $("pill").textContent = "Non connecté"; $("cnx").hidden = false; $("cnxS").textContent = `Vérifie ta connexion internet puis recharge la page. Détail : ${err.message}`; });
+}
+setInterval(() => { if (!document.hidden && data && !saisie) charger().catch(() => {}); }, 60000);
 }
 </script>
 </body>
