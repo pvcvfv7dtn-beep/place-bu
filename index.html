@@ -352,13 +352,13 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planLive .sv.oc-g{fill:#c9f0d3;stroke:#34b35a}
 .planLive .sv.oc-b1{fill:#d6e9ff;stroke:#60a5fa}
 .planLive .sv.oc-b2{fill:#93bdf7;stroke:#1d4ed8}
-.planLive .sv.oc-v1{fill:#ecdfff;stroke:#a78bfa}
-.planLive .sv.oc-v2{fill:#bfa0f2;stroke:#6d28d9}
+.planLive .sv.oc-o1{fill:#ffe2c2;stroke:#fb923c}
+.planLive .sv.oc-o2{fill:#fdb47a;stroke:#c2410c}
 .planLive .sv.oc-r{fill:#f7a8a8;stroke:#d12a2a}
 .planLive .sv.oc-x{fill:light-dark(#e5e9ef,#1a2738);stroke:light-dark(#d5dbe3,#24344a)}
 .oc{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
 .oc.oc-g{background:#c9f0d3;border-color:#34b35a}.oc.oc-b1{background:#d6e9ff;border-color:#60a5fa}.oc.oc-b2{background:#93bdf7;border-color:#1d4ed8}
-.oc.oc-v1{background:#ecdfff;border-color:#a78bfa}.oc.oc-v2{background:#bfa0f2;border-color:#6d28d9}.oc.oc-r{background:#f7a8a8;border-color:#d12a2a}
+.oc.oc-o1{background:#ffe2c2;border-color:#fb923c}.oc.oc-o2{background:#fdb47a;border-color:#c2410c}.oc.oc-r{background:#f7a8a8;border-color:#d12a2a}
 </style>
 </head>
 <body>
@@ -399,7 +399,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
       <div class="planDots" id="planDots" role="group" aria-label="Choisir le jour"></div>
       <p class="occMsg" id="occMsg" role="status"></p>
       <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
-      <div class="leg2 occLeg"><span><i class="oc oc-g"></i>Libre</span><span><i class="oc oc-b1"></i>8h30–10h</span><span><i class="oc oc-b2"></i>10h–13h</span><span><i class="oc oc-v1"></i>13h–16h</span><span><i class="oc oc-v2"></i>16h–20h30</span><span><i class="oc oc-r"></i>Journée entière</span></div>
+      <div class="leg2 occLeg"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
       <p class="aide occAide">Glisse vers le haut ou le bas sur le plan pour afficher les places libres, et pareil pour revenir.</p>
       <div id="planJL" class="planJL"></div>
     </div>
@@ -729,19 +729,21 @@ function avatarSvg(av, nom, x, y, r, cls) {
 }
 // ---- plan du jour : qui est où (toi + autres profils), grisé s'il arrive plus tard
 // mode « disponibilités » : glisser verticalement sur le plan pour l'activer / le quitter.
-// Tranches : 8h30–10h (bleu clair), 10h–13h (bleu foncé), 13h–16h (violet clair), 16h–20h30 (violet foncé) ;
-// prise toute la journée = rouge ; libre = vert. Une place compte comme prise dans une tranche dès 30 min réservées.
+// Couleur = quand la place est LIBRE : toute la journée = vert ; 8h30–10h = bleu clair ; 10h–13h = bleu foncé ;
+// 13h–16h = orange clair ; 16h–19h30 = orange foncé ; jamais libre avant 20h = rouge.
+// Libre sur plusieurs tranches sans l'être toute la journée : la tranche la plus libre l'emporte (à égalité, la plus tôt).
 let occMode = false; const occCache = {};
-const TRANCHES = [[510, 600, "oc-b1"], [600, 780, "oc-b2"], [780, 960, "oc-v1"], [960, 1230, "oc-v2"]];
+const TRANCHES = [[510, 600, "oc-b1"], [600, 780, "oc-b2"], [780, 960, "oc-o1"], [960, 1170, "oc-o2"]];
 function classeOcc(s, heures, jour) {
   const now = jour === auj() ? mn(data.paris_heure || "00:00") : -1;
-  const pris = TRANCHES.map(() => 0), vus = TRANCHES.map(() => 0);
-  heures.forEach((h, i) => { const t = mn(h); if (t + 30 <= now) return; const k = TRANCHES.findIndex(([a, b]) => t >= a && t < b); if (k < 0) return; vus[k]++; if (s[i] === "0") pris[k]++; });
-  const tr = TRANCHES.map((_, k) => k).filter(k => vus[k]), p = tr.filter(k => pris[k]);
-  if (!p.length) return "oc-g";
-  if (p.length === tr.length && tr.length > 1) return "oc-r";
-  // prise sur plusieurs tranches (pas toutes) : la tranche la plus occupée l'emporte
-  return TRANCHES[p.reduce((m, k) => pris[k] / vus[k] >= pris[m] / vus[m] ? k : m, p[0])][2];
+  const libre = TRANCHES.map(() => 0), vus = TRANCHES.map(() => 0); let libreAvant20 = 0, toutLibre = true;
+  heures.forEach((h, i) => { const t = mn(h); if (t + 30 <= now) return; const ok = s[i] === "1";
+    if (t < 1200 && ok) libreAvant20++; if (t < 1230 && !ok) toutLibre = false;
+    const k = TRANCHES.findIndex(([a, b]) => t >= a && t < b); if (k < 0) return; vus[k]++; if (ok) libre[k]++; });
+  if (toutLibre) return "oc-g";
+  if (!libreAvant20) return "oc-r";
+  let best = -1; TRANCHES.forEach((_, k) => { if (vus[k] && libre[k] && (best < 0 || libre[k] / vus[k] > libre[best] / vus[best])) best = k; });
+  return best < 0 ? "oc-r" : TRANCHES[best][2];
 }
 const occEnCours = {};
 function chargerOcc(jour) {
