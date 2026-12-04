@@ -905,7 +905,7 @@ function rendreShot() {
   const r = data.reglages, A = auj();
   $("shFav").innerHTML = SHOTF.map(([n, a, b], k) => shMode
     ? `<div class="ioR shEdit"><button type="button" class="shSup" data-sup="${k}" aria-label="Supprimer ${esc(n)}">−</button><button type="button" class="shNom" data-k="${k}"><span>${esc(n)}</span><small>${hh(a)} – ${hh(b)}</small></button><button type="button" class="shFl" data-mv="${k}" data-d="-1" aria-label="Monter" ${k === 0 ? "disabled" : ""}>↑</button><button type="button" class="shFl" data-mv="${k}" data-d="1" aria-label="Descendre" ${k === SHOTF.length - 1 ? "disabled" : ""}>↓</button></div>`
-    : `<button type="button" class="ioR shChip shAction" data-k="${k}"><span class="shIc" aria-hidden="true">⚡</span><span class="shTx"><span>${esc(n)}</span><small>${hh(a)} – ${hh(b)}</small></span><span class="shChev" aria-hidden="true">›</span></button>`).join("")
+    : `<button type="button" class="ioR shChip shAction" data-k="${k}"><span class="shTx"><span>${esc(n)}</span><small>${hh(a)} – ${hh(b)}</small></span><span class="shChev" aria-hidden="true">›</span></button>`).join("")
     + `<button type="button" class="ioR ioAct" id="shAdd">＋ Ajouter un horaire</button>`;
   $("shMod").textContent = shMode ? "OK" : "Modifier"; $("shAide").textContent = shMode ? "Touche un nom pour changer ses heures. ↑ ↓ pour changer l'ordre." : "Touche un horaire pour lancer le shotgun.";
   if (!$("shA").dataset.vu) { $("shA").value = hm(Math.min(mn(debutShot()) + 30, mn(FERM) - 60)); $("shB").value = FERM; $("shA").dataset.vu = "1"; }
