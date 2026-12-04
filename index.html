@@ -1152,10 +1152,12 @@ function heureParis() {
 }
 const debutShot = () => { const p = heureParis(); return hm(Math.floor((p.h * 60 + p.m) / 30) * 30); }; // le robot démarre à la demi-heure en cours
 const duree = (n) => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}` : `${n} min`;
+// fermeture du jour : 18h le samedi et le dimanche, sinon l'heure habituelle (20h30)
+const fermJour = () => { const j = data ? parse(auj()).getDay() : new Date().getDay(); return j === 0 || j === 6 ? "18:00" : FERM; };
 function tickShot() {
   if (page !== "shot" || !data) return;
-  const a = debutShot(), n = mn(FERM) - mn(a);
-  $("shGoS").textContent = shEnvoi ? "Envoi…" : n >= 60 ? `${hh(a)} → ${hh(FERM)} · ${duree(n)}` : "BU bientôt fermée";
+  const F = fermJour(), a = debutShot(), n = mn(F) - mn(a), p = heureParis(), ferme = p.h * 60 + p.m >= mn(F);
+  $("shGoS").textContent = shEnvoi ? "Envoi…" : n >= 60 ? `${hh(a)} → ${hh(F)} · ${duree(n)}` : ferme ? "BU fermée" : "BU bientôt fermée";
   $("shGo").disabled = shEnvoi || n < 60;
 }
 function rendreShot() {
@@ -1166,7 +1168,7 @@ function rendreShot() {
     : `<button type="button" class="ioR shChip shAction" data-k="${k}"><span class="shTx"><span>${esc(n)}</span><small>${hh(a)} – ${hh(b)}</small></span><span class="shChev" aria-hidden="true">›</span></button>`).join("")
     + `<button type="button" class="ioR ioAct" id="shAdd">＋ Ajouter un horaire</button>`;
   $("shMod").textContent = shMode ? "OK" : "Modifier"; $("shAide").textContent = shMode ? "Touche un nom pour changer ses heures. ↑ ↓ pour changer l'ordre." : "Touche un horaire pour lancer le shotgun.";
-  if (!$("shA").dataset.vu) { $("shA").value = hm(Math.min(mn(debutShot()) + 30, mn(FERM) - 60)); $("shB").value = FERM; $("shA").dataset.vu = "1"; }
+  if (!$("shA").dataset.vu) { $("shA").value = hm(Math.min(mn(debutShot()) + 30, mn(fermJour()) - 60)); $("shB").value = fermJour(); $("shA").dataset.vu = "1"; }
   const w = [];
   if (!r.email && !r.simulation) w.push("Renseigne ton e-mail universitaire dans Réglages avant de lancer un shotgun.");
   if (!r.actif) w.push("Robot en pause : un seul essai immédiat, sans les réessais automatiques de :00 et :30.");
@@ -1190,9 +1192,9 @@ async function lancerShot(a, b) {
   }, "Essai terminé : regarde le résultat ci-dessous.");
   shEnvoi = false; $("shGo").classList.remove("envoi"); rendreShot();
 }
-$("shGo").addEventListener("click", () => lancerShot(debutShot(), FERM));
+$("shGo").addEventListener("click", () => lancerShot(debutShot(), fermJour()));
 $("shM").addEventListener("click", () => { if ($("shB").value <= $("shA").value) return toast("La fin doit être après le début."); lancerShot($("shA").value, $("shB").value); });
-const shEditer = (k) => { shEdK = k; shLong = true; navigator.vibrate?.(15); const [n, a, b] = k < SHOTF.length ? SHOTF[k] : ["", debutShot(), FERM];
+const shEditer = (k) => { shEdK = k; shLong = true; navigator.vibrate?.(15); const [n, a, b] = k < SHOTF.length ? SHOTF[k] : ["", debutShot(), fermJour()];
   $("shEdN").value = n; $("shEdA").value = a; $("shEdB").value = b; $("shEdSup").hidden = k >= SHOTF.length; $("shEd").hidden = false; $("shEdN").focus(); };
 let shMode = false;
 $("shMod").addEventListener("click", () => { shMode = !shMode; $("shEd").hidden = true; rendreShot(); });
@@ -1215,7 +1217,7 @@ $("shEdX").addEventListener("click", () => { $("shEd").hidden = true; });
 for (const id of ["auA", "auB"]) $(id).innerHTML = OPTS_H;
 function rendreAutre() {
   const admin = !!data.profil?.admin; $("autreZ").hidden = !admin; if (!admin) return;
-  if (!$("auA").dataset.vu) { $("auA").value = debutShot(); $("auB").value = FERM; $("auA").dataset.vu = "1";
+  if (!$("auA").dataset.vu) { $("auA").value = debutShot(); $("auB").value = fermJour(); $("auA").dataset.vu = "1";
     $("auDom").value = /@u-bordeaux\.fr$/i.test(data.reglages.email || "") ? "@u-bordeaux.fr" : "@etu.u-bordeaux.fr"; }
 }
 // prénom et nom (demandés par Affluences) tirés de l'adresse prenom.nom@…
