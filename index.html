@@ -245,6 +245,8 @@ main.wrap{padding-top:10px}
 .alerte.compact p{min-width:55%}.alerte.compact b{font-size:13.5px;font-weight:600;font-family:Inter,sans-serif}
 .alerte.compact .btn{min-height:32px;padding:0 10px;font-size:13px}
 #alZ{flex-basis:100%}
+
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.seg .ic{width:16px;height:16px;flex:none;opacity:.85}
 </style>
 </head>
 <body>
@@ -265,7 +267,7 @@ main.wrap{padding-top:10px}
   <!-- Accueil -->
   <section class="page" id="pAccueil" aria-live="polite">
     <div id="alertes" class="page"></div>
-    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">📋 Liste</button><button type="button" role="tab" data-vue="shot" class="segShot">🔥 Shotgun</button><button type="button" role="tab" data-vue="cal">📅 Calendrier</button></div>
+    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="18" r=".6" fill="currentColor"/></svg>Liste</button><button type="button" role="tab" data-vue="shot" class="segShot"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.8 3 4.5 5.2 4.5 9.6a4.5 4.5 0 0 1-9 0c0-1.9.9-3.3 2-4.4.3 1.4 1 2.3 2 2.8C11 8.6 11.4 5.6 12 3z"/></svg>Shotgun</button><button type="button" role="tab" data-vue="cal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendrier</button></div>
     <div id="liste" class="page"></div>
     <div id="vCal" class="page" hidden>
       <div class="card" style="padding:12px 10px">
