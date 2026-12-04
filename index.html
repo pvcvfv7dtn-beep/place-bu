@@ -265,6 +265,9 @@ main.wrap{padding-top:10px}
 .shFl{width:36px;height:36px;border:0;border-radius:9px;background:var(--soft);color:var(--blue,#007aff);font-size:18px;flex:none}
 .shFl:disabled{opacity:.3}
 .ioG .ligneR{padding:10px 14px 10px 16px}.ioIn:focus-visible{outline:0}
+.auBox{display:flex;align-items:center;justify-content:flex-end;min-width:0;flex:1}.auBox .ioIn{width:auto!important;flex:1;min-width:60px}
+.auBox select{width:auto;min-height:0;border:0;background:none;padding:0;font:17px var(--sys);color:var(--mute);max-width:62%;text-overflow:ellipsis}
+.auMail .auBox{justify-content:flex-start}.auMail .ioIn{text-align:left!important;color:var(--ink)}.auBox select{max-width:none;flex:none;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -326,7 +329,7 @@ main.wrap{padding-top:10px}
     <div id="autreZ" hidden>
       <div class="ioH">Pour quelqu'un d'autre</div>
       <div class="ioG">
-        <label class="ioR">E-mail<input type="email" id="auEm" autocomplete="off" inputmode="email" placeholder="prenom.nom@u-bordeaux.fr" class="ioIn"></label>
+        <label class="ioR auMail"><span class="auBox"><input type="text" id="auEm" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email" placeholder="prenom.nom" class="ioIn"><select id="auDom" aria-label="Domaine"><option value="@etu.u-bordeaux.fr">@etu.u-bordeaux.fr</option><option value="@u-bordeaux.fr">@u-bordeaux.fr</option></select></span></label>
         <label class="ioR">Début<select id="auA"></select></label>
         <label class="ioR">Fin<select id="auB"></select></label>
         <button type="button" class="ioR ioAct ioRed" id="auGo">Lancer le shotgun pour cette personne</button>
@@ -957,13 +960,14 @@ $("shEdX").addEventListener("click", () => { $("shEd").hidden = true; });
 for (const id of ["auA", "auB"]) $(id).innerHTML = OPTS_H;
 function rendreAutre() {
   const admin = !!data.profil?.admin; $("autreZ").hidden = !admin; if (!admin) return;
-  if (!$("auA").dataset.vu) { $("auA").value = debutShot(); $("auB").value = FERM; $("auA").dataset.vu = "1"; }
+  if (!$("auA").dataset.vu) { $("auA").value = debutShot(); $("auB").value = FERM; $("auA").dataset.vu = "1";
+    $("auDom").value = /@u-bordeaux\.fr$/i.test(data.reglages.email || "") ? "@u-bordeaux.fr" : "@etu.u-bordeaux.fr"; }
 }
 // prénom et nom (demandés par Affluences) tirés de l'adresse prenom.nom@…
 const maj1 = (s) => s.split(/[-\s]/).map(x => x ? x[0].toUpperCase() + x.slice(1) : x).join("-");
 function nomsDe(email) { const l = email.split("@")[0].replace(/\d+$/, ""), p = l.split(/[._]/).filter(Boolean); return [maj1(p[0] || l), maj1(p.slice(1).join(" ") || p[0] || l)]; }
 $("auGo").addEventListener("click", async () => {
-  const a = hm(Math.max(mn($("auA").value), mn(debutShot()))), b = $("auB").value, email = $("auEm").value.trim().toLowerCase();
+  const a = hm(Math.max(mn($("auA").value), mn(debutShot()))), b = $("auB").value, saisi = $("auEm").value.trim().toLowerCase().replace(/\s+/g, ""), email = saisi.includes("@") ? saisi : saisi + $("auDom").value;
   if (!/^[^@\s]+@([a-z0-9-]+\.)*u-bordeaux\.fr$/.test(email)) return toast("Il faut une adresse @u-bordeaux.fr.");
   if (mn(b) - mn(a) < 60) return toast(`Il reste moins d'1 h entre ${hh(a)} et ${hh(b)}.`);
   const [prenom, nom] = nomsDe(email);
