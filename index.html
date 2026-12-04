@@ -218,6 +218,7 @@ button,.tab,.chip,.j{-webkit-user-select:none;user-select:none;touch-action:mani
         <label>Places de secours pour tous les créneaux<input type="text" id="defaut" placeholder="ex. 13, 17"></label>
         <div class="ligne"><span>Mode simulation<br><small style="color:var(--mute)">Vérifie tout sans rien réserver</small></span><button type="button" class="sw light" id="simulation" role="switch" aria-checked="true" aria-label="Mode simulation"></button></div>
         <button class="btn" type="submit">Enregistrer</button>
+        <div class="ligne" id="notifZ" hidden><span>Notifications<br><small id="notifS" style="color:var(--mute)">Place réservée, confirmation par e-mail demandée</small></span><button type="button" class="btn" id="notifB" style="width:auto;padding:0 16px">🔔 Activer</button></div>
         <button class="btn" type="button" id="qrB" style="background:var(--soft);color:var(--ink);border:1px solid var(--line)" hidden>📱 Installer sur mon téléphone</button>
         <div id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><img id="qrI" alt="QR code de liaison" style="width:220px;height:220px;image-rendering:pixelated;background:#fff;padding:10px;border-radius:12px"><p style="margin:8px 0 0">Scanne-le avec l'appareil photo de ton iPhone, ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ce code contient ta clé : ne le montre à personne.</p></div>
       </form>
@@ -437,6 +438,33 @@ function ouvrir(tab) {
 $("tPlan").addEventListener("click", () => ouvrir("plan"));
 $("tShot").addEventListener("click", () => ouvrir("shot"));
 $("tRegl").addEventListener("click", () => { $("regl").open = true; $("regl").scrollIntoView({behavior: "smooth", block: "start"}); });
+// ---- notifications push (seulement dans l'app servie en https, installée sur l'écran d'accueil)
+const b64 = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+async function etatNotif() {
+  if (location.protocol !== "https:" || !("serviceWorker" in navigator)) return;
+  $("notifZ").hidden = false;
+  const reg = await navigator.serviceWorker.register("sw.js");
+  if (!("PushManager" in window)) { $("notifS").textContent = "Sur iPhone : installe d'abord l'app sur l'écran d'accueil (Partager › Sur l'écran d'accueil), puis ouvre-la depuis son icône."; $("notifB").hidden = true; return; }
+  const sub = await reg.pushManager.getSubscription();
+  if (sub && Notification.permission === "granted") { $("notifB").textContent = "Tester"; $("notifS").textContent = "Activées sur cet appareil ✓"; }
+  else if (Notification.permission === "denied") { $("notifB").hidden = true; $("notifS").textContent = "Refusées : réactive-les dans Réglages iPhone › Notifications › Place BU."; }
+}
+$("notifB").addEventListener("click", async () => {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      if (await Notification.requestPermission() !== "granted") return etatNotif();
+      const {cle} = await appel("push_cle");
+      sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(cle)});
+    }
+    await appel("abonner", {sub: sub.toJSON()});
+    const r = await appel("tester_notif");
+    toast(r.n ? "Notification de test envoyée 🔔" : "Abonnement enregistré, mais l'envoi de test a échoué.");
+    etatNotif();
+  } catch (err) { toast("Notifications : " + err.message); }
+});
+if (CLE) etatNotif().catch(() => {});
 if (QR.startsWith("data:")) { $("qrB").hidden = false; $("qrI").src = QR; $("qrB").addEventListener("click", () => { $("qrZ").hidden = !$("qrZ").hidden; }); }
 
 $("cal").addEventListener("click", (e) => {
