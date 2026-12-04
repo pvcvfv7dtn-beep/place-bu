@@ -232,6 +232,19 @@ label.ioR select{width:auto;min-height:0;border:0;background:none;padding:0;font
 @keyframes shBlink{50%{opacity:.55}}
 @keyframes shPulseB{50%{transform:scale(.97)}}
 @media (prefers-reduced-motion:reduce){.shGo.envoi,.shGo{animation:none;transition:none}}
+
+/* en-tête et alertes compacts */
+.top{padding:max(10px,env(safe-area-inset-top)) 0 10px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.top h1{font-size:19px}
+.top .etat{margin-top:0;flex:1;min-width:0;font-size:12.5px;gap:4px 8px}
+#etatS{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+main.wrap{padding-top:10px}
+#alertes{gap:6px}
+.alerte.compact{flex-wrap:wrap;padding:7px 8px 7px 12px;border-radius:14px;gap:6px 8px}
+.alerte.compact p{min-width:55%}.alerte.compact b{font-size:13.5px;font-weight:600;font-family:Inter,sans-serif}
+.alerte.compact .btn{min-height:32px;padding:0 10px;font-size:13px}
+#alZ{flex-basis:100%}
 </style>
 </head>
 <body>
@@ -252,7 +265,7 @@ label.ioR select{width:auto;min-height:0;border:0;background:none;padding:0;font
   <!-- Accueil -->
   <section class="page" id="pAccueil" aria-live="polite">
     <div id="alertes" class="page"></div>
-    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">Liste</button><button type="button" role="tab" data-vue="shot" class="segShot">Shotgun</button><button type="button" role="tab" data-vue="cal">Calendrier</button></div>
+    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">📋 Liste</button><button type="button" role="tab" data-vue="shot" class="segShot">🔥 Shotgun</button><button type="button" role="tab" data-vue="cal">📅 Calendrier</button></div>
     <div id="liste" class="page"></div>
     <div id="vCal" class="page" hidden>
       <div class="card" style="padding:12px 10px">
@@ -482,8 +495,18 @@ const estOuvert = (j) => ouvertLe(j) <= auj();
 let vus = new Set(); try { vus = new Set(JSON.parse(localStorage.getItem("placebu_confirmees") || "[]")); } catch {}
 const reelles = (c) => (c.resas || []).filter(r => !r.simulee);
 const aConfirmer = (c) => reelles(c).some(r => r.a_confirmer) && !vus.has(String(c.id)) && !data.reglages.confiance_jusqua;
+// parties du créneau non couvertes par les réservations (le succès = tout le créneau couvert)
+function manque(c) {
+  const rs = (reelles(c).length ? reelles(c) : (c.resas || [])).slice().sort((x, y) => x.debut.localeCompare(y.debut)), t = [];
+  let cur = mn(c.debut); const fin = mn(c.fin);
+  for (const r of rs) { if (mn(r.debut) > cur) t.push([cur, Math.min(mn(r.debut), fin)]); cur = Math.max(cur, mn(r.fin)); }
+  if (cur < fin) t.push([cur, fin]);
+  return t.filter(([x, y]) => y - x >= 30);
+}
+const plagesTxt = (t) => t.map(([x, y]) => `${hh(hm(x))}–${hh(hm(y))}`).join(", ");
 function statut(c) {
   if (c.statut === "conflit") return ["Déjà réservé ailleurs", "s-ko"];
+  if (reelles(c).length && manque(c).length) return ["Incomplet", "s-warn"];
   if (reelles(c).length) return aConfirmer(c) ? ["À confirmer", "s-warn"] : ["Réservé ✓", "s-ok"];
   if ((c.resas || []).length || c.statut === "simule") return ["Test réussi", "s-sim"];
   if (c.jour === auj() && c.shotgun) return ["Shotgun en cours", "s-wait"];
@@ -499,7 +522,7 @@ function quand(j) {
 }
 function sousTitre(c) {
   const r = reelles(c).length ? reelles(c) : (c.resas || []);
-  if (r.length) { const fin = r.map(x => x.fin).sort().pop(); return `Place${r.length > 1 ? "s" : ""} ${r.map(x => nomCourt(x.place)).join(" puis ")}${fin < c.fin ? ` · jusqu'à ${hh(fin)}` : ""}${c.statut === "conflit" ? "" : ""}`; }
+  if (r.length) { const m = manque(c); return m.length ? `${r.map(x => `${hh(x.debut.slice(0, 5))}–${hh(x.fin.slice(0, 5))} pl. ${nomCourt(x.place)}`).join(" + ")} · manque ${plagesTxt(m)}` : `Place${r.length > 1 ? "s" : ""} ${r.map(x => nomCourt(x.place)).join(" puis ")}`; }
   if (c.statut === "conflit") return "Une réservation existe déjà sur ces horaires";
   if (c.jour === auj()) return c.shotgun ? "Essais à chaque heure pile et demie" : "Touche pour relancer le shotgun";
   const q = quand(c.jour); if (q) return `${placesVoulues(c)} · ${q}`;
@@ -537,17 +560,15 @@ function rendreAlertes() {
   else if (!r.actif) al.push(["a-info", "Le robot est en pause", "Rien ne sera réservé tant qu'il n'est pas actif.", `<button type="button" class="btn" data-al="activer">Activer le robot</button>`]);
   if (r.actif && r.simulation) al.push(["a-sim", "Mode test", "Le robot fait semblant : rien n'est réservé pour de vrai.", `<button type="button" class="btn ghost" data-al="reel">Passer en réel</button>`, true]);
   const conf = data.creneaux.filter(c => c.jour >= A && aConfirmer(c));
-  if (conf.length) al.push(["a-warn", `${pl(conf.length, "réservation")} à confirmer ✉️`,
-    "Dans l'e-mail Affluences, appui long sur « Confirmer » › Copier le lien. Ensuite, les suivantes se confirmeront seules pendant 30 jours.",
-    `<button type="button" class="btn acc" data-al="coller">Coller le lien</button><button type="button" class="btn ghost" data-al="vu" data-ids="${conf.map(c => c.id).join(",")}">Déjà fait</button>
+  if (conf.length) al.push(["a-warn", `${conf.length} à confirmer ✉️`,
+    "Appui long sur « Confirmer » dans l'e-mail Affluences › Copier le lien.",
+    `<button type="button" class="btn acc" data-al="coller">Coller le lien</button><button type="button" class="btn ghost" data-al="vu" data-ids="${conf.map(c => c.id).join(",")}">Fait</button>
      <div id="alZ" hidden style="display:flex;gap:8px;width:100%"><input type="url" id="alL" placeholder="Colle le lien ici" autocomplete="off" inputmode="url"><button type="button" class="btn acc" data-al="confirmer">OK</button></div>`]);
   for (const c of data.creneaux.filter(c => c.jour >= A && c.statut === "conflit"))
     al.push(["a-ko", `Déjà réservé ailleurs · ${court(c.jour)} ${hh(c.debut)}–${hh(c.fin)}`, "Tu as déjà une réservation Affluences sur ces horaires, faite hors du robot. Annule-la avec le lien de l'e-mail Affluences si tu veux que le robot s'en charge.", `<button type="button" class="btn ghost" data-det="${c.id}">Voir</button>`]);
   if (r.confiance_jusqua) { const j = new Date(r.confiance_jusqua), jours = (j - Date.now()) / 864e5;
     if (jours < 3) al.push(["a-info", `La confirmation automatique expire le ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}`, "Au prochain e-mail Affluences, colle son lien « Confirmer » dans Réglages pour la renouveler.", `<button type="button" class="btn ghost" data-al="conf">Ouvrir</button>`]); }
-  $("alertes").innerHTML = al.map(([k, t, p, b, compact]) => compact
-    ? `<div class="alerte ${k} compact"><p><b>${esc(t)}</b> · ${esc(p)}</p>${b}</div>`
-    : `<div class="alerte ${k}"><b>${esc(t)}</b><p>${esc(p)}</p><div class="acts">${b}</div></div>`).join("");
+  $("alertes").innerHTML = al.map(([k, t, p, b]) => `<div class="alerte ${k} compact" title="${esc(p)}"><p><b>${esc(t)}</b></p>${b}</div>`).join("");
   $("alertes").hidden = !al.length;
   const n = al.filter(a => a[0] === "a-warn" || a[0] === "a-ko").length;
   $("nbAct").hidden = !n; $("nbAct").textContent = n;
