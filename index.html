@@ -370,6 +370,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .occAx{position:relative;height:14px;font-size:11.5px;color:var(--mute);margin-top:-4px}.occAx span{position:absolute;top:0;white-space:nowrap}
 .planLive .sv.sel{stroke:var(--ink);stroke-width:4}
 #planJW.occ .svn{font-weight:700;font-size:17px;fill:light-dark(#1e2b3c,#e6edf5)}
+.presAide{margin:-2px 4px 8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -414,7 +415,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
       <div class="occLeg"><div class="plage"><span>Plage</span><select id="plD" aria-label="Début de la plage"></select><span id="plA" hidden>→</span><select id="plF" hidden aria-label="Fin de la plage"></select></div>
       <div class="leg2" id="legJ"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
       <div class="leg2" id="legP" hidden><span><i class="oc oc-g"></i>Libre sur toute la plage</span><span><i class="oc oc-o1"></i>Très libre</span><span><i class="oc oc-o2"></i>Un peu libre</span><span><i class="oc oc-r"></i>Pas libre</span></div></div>
-      <p class="aide occAide">Glisse vers le haut ou le bas sur le plan pour afficher les places libres (touche ensuite une place pour son détail), et pareil pour revenir.</p>
+      <p class="aide occAide">Glisse vers le bas sur le plan pour afficher les places libres (touche ensuite une place pour son détail), et pareil pour revenir.</p>
       <div id="planJL" class="planJL"></div>
     </div>
   </section>
@@ -568,6 +569,13 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 </div></div>
 
 <!-- Feuille « Détail » -->
+<div class="voile" id="fPres" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fPresT">
+  <div class="poignee"><h2 id="fPresT">Valider ma présence</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <p id="presC" class="aide" style="margin:0 0 10px"></p>
+  <div id="presZ" hidden style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="presV" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:18%;border:3px solid var(--sky);border-radius:18px;box-shadow:0 0 0 999px #0007"></div></div>
+  <p id="presS" class="aide" role="status" style="margin:10px 0"></p>
+  <a id="presO" class="btn acc" hidden target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Ouvrir la validation Affluences</a>
+</div></div>
 <div class="voile" id="fDet" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fDetT">
   <div class="poignee"><h2 id="fDetT"></h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
   <div id="detC" class="infos"></div>
@@ -658,7 +666,7 @@ $("planOk").addEventListener("click", async () => {
 
 // ---- feuilles (bottom sheets)
 function ouvrirFeuille(id) { $(id).hidden = false; document.body.style.overflow = "hidden"; }
-function fermerFeuille(id) { $(id).hidden = true; if ([...document.querySelectorAll(".voile")].every(v => v.hidden)) document.body.style.overflow = ""; if (id === "fDet") detId = null; }
+function fermerFeuille(id) { $(id).hidden = true; if ([...document.querySelectorAll(".voile")].every(v => v.hidden)) document.body.style.overflow = ""; if (id === "fDet") detId = null; if (id === "fPres") arreterScan(); }
 for (const v of document.querySelectorAll(".voile")) v.addEventListener("click", (e) => { if (e.target === v || e.target.closest("[data-fermer]")) fermerFeuille(v.id); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const o = [...document.querySelectorAll(".voile")].reverse().find(v => !v.hidden); if (o) fermerFeuille(o.id); } });
 
@@ -678,8 +686,11 @@ function manque(c) {
   return t.filter(([x, y]) => y - x >= 30);
 }
 const plagesTxt = (t) => t.map(([x, y]) => `${hh(hm(x))}–${hh(hm(y))}`).join(", ");
+// présence validée sur place (scan du QR de la place) : on retient seulement « validée à HHhMM », jamais le QR ni son lien
+let presence = {}; try { presence = JSON.parse(localStorage.getItem("placebu_presence") || "{}"); } catch {}
 function statut(c) {
   if (c.statut === "conflit") return ["Déjà réservé ailleurs", "s-ko"];
+  if (reelles(c).length && presence[c.id]) return ["Présence validée ✓", "s-ok"];
   if (reelles(c).length && manque(c).length) return ["Incomplet", "s-part"];
   if (reelles(c).length) return aConfirmer(c) ? ["À confirmer", "s-warn"] : ["Réservé ✓", "s-ok"];
   if ((c.resas || []).length || c.statut === "simule") return ["Test réussi", "s-sim"];
@@ -875,7 +886,7 @@ function voirPlan(v) {
 }
 const basDePage = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
 const hautDuPlan = () => planEl.scrollTop <= 1;
-const bloque = () => page !== "acc" || document.querySelector("dialog[open], .feuille.ouverte, #det:not([hidden])");
+const bloque = () => page !== "acc" || document.querySelector("dialog[open], .feuille.ouverte, #det:not([hidden]), .voile:not([hidden])");
 let g0 = null;
 addEventListener("touchstart", e => {
   g0 = null; if (bloque() || e.touches.length > 1) return;
@@ -885,7 +896,10 @@ addEventListener("touchstart", e => {
 addEventListener("touchmove", e => {
   if (!g0 || loupe) return;
   const dy = g0.y - e.touches[0].clientY, dx = g0.x - e.touches[0].clientX;
-  if (Math.abs(dx) > Math.abs(dy)) return;
+  if (Math.abs(dx) > Math.abs(dy)) { // glisser de gauche à droite dans Mes places : scanner le QR de sa place
+    if (!surPlan && -dx > 70 && Math.abs(dy) < 40) { g0 = null; ouvrirPresence(); }
+    return;
+  }
   if (Math.abs(dy) < 8) return; // un appui qui bouge à peine reste un appui (sinon iOS annule le clic)
   if ((dy > 0 && g0.bas) || (dy < 0 && g0.haut)) { if (e.cancelable) e.preventDefault(); if (Math.abs(dy) > 28) { const v = dy > 0; g0 = null; voirPlan(v); } }
 }, {passive: false});
@@ -970,18 +984,22 @@ carte.addEventListener("pointerdown", e => {
 });
 carte.addEventListener("pointermove", e => {
   if (!cg || e.pointerId !== cg.id) return;
-  cg.lx = e.clientX; cg.ly = e.clientY;
+  const py = cg.ly, pt = cg.lt || e.timeStamp; cg.lx = e.clientX; cg.ly = e.clientY; cg.lt = e.timeStamp;
   if (cg.h === "loupe") { placerLoupe(e.clientX, e.clientY); return; }
   const dx = e.clientX - cg.x, dy = e.clientY - cg.y;
   if (cg.h === null && Math.hypot(dx, dy) > 8) { clearTimeout(cg.t); cg.h = Math.abs(dx) > Math.abs(dy) ? true : "v"; try { carte.setPointerCapture(e.pointerId); } catch {} }
-  if (cg.h === "v") { carte.style.transform = `translateY(${Math.max(-24, Math.min(24, dy / 4))}px)`; return; }
+  if (cg.h === "v") {
+    // vers le haut : on fait défiler la page entière ; vers le bas : léger élastique, et au lâcher on bascule le mode couleurs
+    if (dy < 0 || cg.sc) { cg.sc = true; carte.style.transform = ""; const d = py - e.clientY; planEl.scrollTop += d; cg.vit = d / Math.max(8, e.timeStamp - pt); return; }
+    carte.style.transform = `translateY(${Math.min(24, dy / 4)}px)`; return; }
   if (cg.h === true) { const bout = (dx > 0 && planDec <= 0) || (dx < 0 && planDec >= PLAN_MAX) ? .3 : 1; carte.style.transform = `translateX(${dx * bout}px) rotate(${dx * bout / 22}deg)`; }
 });
 const finCarte = e => {
-  if (!cg || e.pointerId !== cg.id) return; clearTimeout(cg.t); const dx = e.clientX - cg.x, h = cg.h, cgY = cg.y; cg = null;
+  if (!cg || e.pointerId !== cg.id) return; clearTimeout(cg.t); const dx = e.clientX - cg.x, h = cg.h, cgY = cg.y, sc = cg.sc, vit = cg.vit || 0; cg = null;
+  if (h === "v" && sc) { if (Math.abs(vit) > .3) planEl.scrollBy({top: vit * 260, behavior: "smooth"}); return; } // élan après le défilement
   if (h === "loupe") { fermerLoupe(); return; }
   if (h === "v") { carte.animate([{transform: carte.style.transform}, {transform: "none"}], {duration: 180, easing: "ease-out"}); carte.style.transform = "";
-    if (e.type === "pointerup" && Math.abs(e.clientY - cgY) > 40) basculerOcc(); return; }
+    if (e.type === "pointerup" && e.clientY - cgY > 40) basculerOcc(); return; }
   if (h === null && e.type === "pointerup" && occMode) {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-n]") || [...document.querySelectorAll("#planL [data-n]")].find(r => { const b = r.getBoundingClientRect(); return e.clientX >= b.left - 4 && e.clientX <= b.right + 4 && e.clientY >= b.top - 4 && e.clientY <= b.bottom + 4; });
     if (el) { occSel = el.dataset.n; rendrePlanJour(); try { navigator.vibrate?.(5); } catch {} setTimeout(() => $("occDet").scrollIntoView({behavior: "smooth", block: "nearest"}), 50); }
@@ -1036,7 +1054,8 @@ function rendreListe() {
   const jours = [...new Set(cr.map(c => c.jour))];
   $("liste").innerHTML = jours.map(j => {
     const t = j === A ? `Aujourd'hui · ${court(j)}` : j === plus(A, 1) ? `Demain · ${court(j)}` : court(j);
-    return `<div class="jour">${esc(t)}</div><div class="card" style="padding-top:2px;padding-bottom:2px">${cr.filter(c => c.jour === j).map(c => { const [lab, cl] = statut(c);
+    const aide = j === A && resaDuMoment() ? `<p class="aide presAide">Sur place ? Glisse vers la droite → pour scanner le QR code de ta place.</p>` : "";
+    return `<div class="jour">${esc(t)}</div>${aide}<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.filter(c => c.jour === j).map(c => { const [lab, cl] = statut(c);
       return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; }).join("")}</div>`;
   }).join("");
 }
@@ -1566,7 +1585,7 @@ async function chargerJsQR() {
   await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "jsqr.js"; sc.onload = ok; sc.onerror = () => ko(new Error("lecteur QR introuvable")); document.head.append(sc); });
 }
 // Lecteur QR réutilisable : vidéo + ligne d'état ; appelle trouve(texte) → true pour s'arrêter.
-async function scanner(v, statut, zone, trouve, fin) {
+async function scanner(v, statut, zone, trouve, fin, tx = {}) {
   arreterScan();
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("caméra non disponible dans ce navigateur"), {name: "NoMedia"});
@@ -1576,7 +1595,7 @@ async function scanner(v, statut, zone, trouve, fin) {
     flux = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false});
     v.setAttribute("playsinline", ""); v.muted = true; v.srcObject = flux; zone.hidden = false; scanFin = fin;
     await v.play();
-    statut.textContent = "Vise le QR code affiché sur l'autre appareil.";
+    statut.textContent = tx.vise || "Vise le QR code affiché sur l'autre appareil.";
     const cv = document.createElement("canvas"), ctx = cv.getContext("2d", {willReadFrequently: true});
     let occupe = false;
     const tour = async () => {
@@ -1590,7 +1609,7 @@ async function scanner(v, statut, zone, trouve, fin) {
             txt = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: "dontInvert"})?.data || null; }
         } catch {}
         occupe = false;
-        if (txt) { if (trouve(txt)) { arreterScan(); return; } statut.textContent = "Ce QR code n'est pas celui de Place BU."; }
+        if (txt) { if (trouve(txt)) { arreterScan(); return; } statut.textContent = tx.autre || "Ce QR code n'est pas celui de Place BU."; }
       }
       requestAnimationFrame(tour);
     };
@@ -1626,7 +1645,41 @@ else {
   charger().catch((err) => { $("pill").textContent = "Non connecté"; $("cnx").hidden = false; $("cnxS").textContent = `Vérifie ta connexion internet puis recharge la page. Détail : ${err.message}`; });
 }
 setInterval(() => { if (!document.hidden && data && !saisie) charger().catch(() => {}); }, 60000);
+
+// ---- valider sa présence : glisser de gauche à droite dans « Mes places », la caméra s'ouvre,
+// on scanne le QR code collé sur la place et on ouvre la page Affluences (qui demande l'e-mail de la réservation).
+// Rien du QR code n'est gardé : seul « présence validée » est noté sur la réservation du moment.
+function resaDuMoment() {
+  const A = auj(), now = mn(data.paris_heure || "00:00");
+  const cr = data.creneaux.filter(c => c.jour === A && reelles(c).length && mn(c.fin) > now).sort((a, b) => a.debut.localeCompare(b.debut));
+  return cr.find(c => mn(c.debut) - 30 <= now) || cr[0] || null;
 }
+function ouvrirPresence() {
+  if (!$("fPres").hidden) return;
+  const c = resaDuMoment(), r = c ? reelles(c)[0] : null;
+  $("presC").innerHTML = c ? `<b>${esc(hh(c.debut))}–${esc(hh(c.fin))}</b> · place ${esc(nomCourt(r.place || ""))}${presence[c.id] ? ` · <span class="st s-ok">déjà validée à ${esc(hh(presence[c.id]))}</span>` : ""}`
+    : `Pas de réservation en cours aujourd'hui : tu peux quand même scanner, mais rien ne sera noté.`;
+  $("presC").dataset.c = c ? c.id : "";
+  $("presO").hidden = true; $("presZ").hidden = true;
+  ouvrirFeuille("fPres");
+  try { navigator.vibrate?.(6); } catch {}
+  scanner($("presV"), $("presS"), $("presZ"), (txt) => {
+    let u; try { u = new URL(txt.trim()); } catch { return false; }
+    if (u.protocol !== "https:" || !/(^|\.)affluences\.com$/i.test(u.hostname)) return false;
+    $("presO").href = u.href; $("presO").hidden = false; $("presZ").hidden = true;
+    $("presS").textContent = "QR code lu ✓ Touche le bouton : Affluences te demandera l'e-mail de ta réservation.";
+    try { navigator.vibrate?.([8, 40, 8]); } catch {}
+    return true;
+  }, () => { $("presZ").hidden = true; }, {vise: "Vise le QR code collé sur ta place.", autre: "Ce QR code n'est pas celui d'une place Affluences."});
+}
+$("presO").addEventListener("click", () => {
+  const id = $("presC").dataset.c; if (!id) return;
+  presence[id] = data.paris_heure || hm(new Date().getHours() * 60 + new Date().getMinutes());
+  try { localStorage.setItem("placebu_presence", JSON.stringify(presence)); } catch {}
+  setTimeout(() => { fermerFeuille("fPres"); rendre(); toast("Présence validée ✓"); }, 300);
+});
+}
+
 </script>
 </body>
 </html>
