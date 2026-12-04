@@ -370,7 +370,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .occAx{position:relative;height:14px;font-size:11.5px;color:var(--mute);margin-top:-4px}.occAx span{position:absolute;top:0;white-space:nowrap}
 .planLive .sv.sel{stroke:var(--ink);stroke-width:4}
 #planJW.occ .svn{font-weight:700;font-size:17px;fill:light-dark(#1e2b3c,#e6edf5)}
-.presAide{margin:-2px 4px 8px;font-size:13px}
+.presAide{display:block;width:100%;text-align:left;margin:-2px 0 8px;padding:8px 6px;border:0;background:none;color:var(--acc);font:600 14px Inter,sans-serif;cursor:pointer}.presAide small{font-weight:400;color:var(--mut,#6b7a8c)}
 #fPres{touch-action:none;overscroll-behavior:contain}
 #fPres .fermer{touch-action:manipulation;position:relative}#fPres .fermer::after{content:"";position:absolute;inset:-14px}
 html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
@@ -1058,12 +1058,12 @@ function rendreListe() {
   const jours = [...new Set(cr.map(c => c.jour))];
   $("liste").innerHTML = jours.map(j => {
     const t = j === A ? `Aujourd'hui · ${court(j)}` : j === plus(A, 1) ? `Demain · ${court(j)}` : court(j);
-    const aide = j === A && resaDuMoment() ? `<p class="aide presAide">Sur place ? Glisse vers la droite → pour scanner le QR code de ta place.</p>` : "";
+    const aide = j === A && resaDuMoment() ? `<button type="button" class="presAide" id="presB">📷 Sur place ? Valide ta présence <small>(ou glisse vers la droite →)</small></button>` : "";
     return `<div class="jour">${esc(t)}</div>${aide}<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.filter(c => c.jour === j).map(c => { const [lab, cl] = statut(c);
       return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; }).join("")}</div>`;
   }).join("");
 }
-$("liste").addEventListener("click", (e) => { const b = e.target.closest("[data-det]"); if (b) ouvrirDetail(+b.dataset.det); });
+$("liste").addEventListener("click", (e) => { if (e.target.closest("#presB")) return ouvrirPresence(); const b = e.target.closest("[data-det]"); if (b) ouvrirDetail(+b.dataset.det); });
 
 // ---- vue calendrier de « Mes places »
 let vueAcc = "liste", calMois = null, calSel = null;
@@ -1620,6 +1620,7 @@ async function scanner(v, statut, zone, trouve, fin, tx = {}) {
     tour();
   } catch (err) {
     arreterScan();
+    if (tx.err) { statut.textContent = tx.err(err); return; }
     statut.textContent = err.name === "NotAllowedError" ? "Caméra refusée. Sur iPhone : Réglages › Safari › Caméra › Autoriser (ou Réglages › Confidentialité › Caméra), puis réessaie. Tu peux aussi coller le lien."
       : err.name === "NotFoundError" ? "Aucune caméra trouvée sur cet appareil. Colle le lien à la place."
       : "Impossible d'ouvrir la caméra (" + err.message + "). Colle le lien à la place.";
@@ -1658,23 +1659,33 @@ function resaDuMoment() {
   const cr = data.creneaux.filter(c => c.jour === A && reelles(c).length && mn(c.fin) > now).sort((a, b) => a.debut.localeCompare(b.debut));
   return cr.find(c => mn(c.debut) - 30 <= now) || cr[0] || null;
 }
+let presSeq = 0;
 function ouvrirPresence() {
   if (!$("fPres").hidden) return;
   const c = resaDuMoment(), r = c ? reelles(c)[0] : null;
   $("presC").innerHTML = c ? `<b>${esc(hh(c.debut))}–${esc(hh(c.fin))}</b> · place ${esc(nomCourt(r.place || ""))}${presence[c.id] ? ` · <span class="st s-ok">déjà validée à ${esc(hh(presence[c.id]))}</span>` : ""}`
     : `Pas de réservation en cours aujourd'hui : tu peux quand même scanner, mais rien ne sera noté.`;
   $("presC").dataset.c = c ? c.id : "";
-  $("presO").hidden = true; $("presZ").hidden = true;
+  $("presO").hidden = true; $("presZ").hidden = true; $("presO").textContent = "Ouvrir la validation Affluences";
   ouvrirFeuille("fPres");
+  // un autre de tes appareils a scanné le QR il y a moins de 15 min ? (téléphone sans caméra, ordinateur)
+  const seq = ++presSeq;
+  if (c) appel("presence_dernier").then((r) => {
+    if (seq !== presSeq || $("fPres").hidden || !r?.url || !$("presO").hidden) return;
+    const m = Math.max(1, Math.round((r.age || 0) / 60));
+    $("presO").href = r.url; $("presO").hidden = false; $("presO").textContent = `Valider avec le code scanné il y a ${m} min`;
+  }).catch(() => {});
   try { navigator.vibrate?.(6); } catch {}
   scanner($("presV"), $("presS"), $("presZ"), (txt) => {
     let u; try { u = new URL(txt.trim()); } catch { return false; }
     if (u.protocol !== "https:" || !/(^|\.)affluences\.com$/i.test(u.hostname)) return false;
-    $("presO").href = u.href; $("presO").hidden = false; $("presZ").hidden = true;
+    $("presO").href = u.href; $("presO").hidden = false; $("presO").textContent = "Ouvrir la validation Affluences"; $("presZ").hidden = true;
+    if ($("presC").dataset.c) appel("presence_depot", {url: u.href}).catch(() => {}); // partagé 15 min avec tes autres appareils, puis effacé
     $("presS").textContent = "QR code lu ✓ Touche le bouton : Affluences te demandera l'e-mail de ta réservation.";
     try { navigator.vibrate?.([8, 40, 8]); } catch {}
     return true;
-  }, () => { $("presZ").hidden = true; }, {vise: "Vise le QR code collé sur ta place.", autre: "Ce QR code n'est pas celui d'une place Affluences."});
+  }, () => { $("presZ").hidden = true; }, {vise: "Vise le QR code collé sur ta place.", autre: "Ce QR code n'est pas celui d'une place Affluences.",
+    err: (e) => (e.name === "NotAllowedError" ? "Caméra refusée." : "Pas de caméra ici.") + " Scanne le QR code avec un autre de tes appareils (même profil) : il sera proposé ici pendant 15 min."});
 }
 // feuille caméra : la page derrière ne bouge pas, et la croix ferme au premier contact
 $("fPres").addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); }, {passive: false});
