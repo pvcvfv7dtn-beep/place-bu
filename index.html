@@ -197,6 +197,14 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 .leg2{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--mute);padding:0 4px}
 .leg2 span{display:flex;align-items:center;gap:5px}.leg2 .b{width:14px;height:9px;padding:0}
 .gj .b+.b{margin-top:1px}
+
+.gj.ferie{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,transparent 6px 10px)}
+.gj.ferie>span{color:#c0392b}
+.gj .fer{font-style:normal;font-size:9.5px;line-height:1.1;color:#c0392b;padding-left:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j.ferie{color:#c0392b}
+.j.ferie::after{content:"";position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:#c0392b}
+.ferieN{color:#c0392b;margin:0 4px 8px}
+.leg2 .fe{width:9px;height:9px;border-radius:50%;background:#c0392b}
 </style>
 </head>
 <body>
@@ -223,7 +231,7 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
       <div class="card" style="padding:12px 10px">
         <div class="mois" style="padding:0 4px 8px"><button type="button" class="ico" id="cPrec" aria-label="Mois précédent">‹</button><b id="cMois"></b><button type="button" class="ico" id="cSuiv" aria-label="Mois suivant">›</button></div>
         <div class="gcal" id="gcal"></div>
-        <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span></div>
+        <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
       </div>
       <div id="cJour" class="page"></div>
     </div>
@@ -543,6 +551,18 @@ function rendreVue() {
   $("liste").hidden = vueAcc !== "liste"; $("vCal").hidden = vueAcc !== "cal";
   if (vueAcc === "cal") rendreCal();
 }
+// ---- jours fériés (France métropolitaine), calculés sur place
+const FERIES = {};
+function feries(an) {
+  if (FERIES[an]) return FERIES[an];
+  const a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1, paques = new Date(an, mois - 1, jour);
+  const dp = (n) => iso(new Date(an, paques.getMonth(), paques.getDate() + n)), f2 = (mo, j) => `${an}-${String(mo).padStart(2, "0")}-${String(j).padStart(2, "0")}`;
+  return FERIES[an] = {[f2(1, 1)]: "Jour de l'an", [dp(1)]: "Lundi de Pâques", [f2(5, 1)]: "Fête du Travail", [f2(5, 8)]: "Victoire 1945", [dp(39)]: "Ascension",
+    [dp(50)]: "Lundi de Pentecôte", [f2(7, 14)]: "Fête nationale", [f2(8, 15)]: "Assomption", [f2(11, 1)]: "Toussaint", [f2(11, 11)]: "Armistice", [f2(12, 25)]: "Noël"};
+}
+const ferie = (j) => feries(+j.slice(0, 4))[j] || null;
 function rendreCal() {
   const A = auj(); if (!calMois) calMois = parse(A); if (!calSel) calSel = A;
   const v = calMois; $("cMois").textContent = `${MOIS[v.getMonth()]} ${v.getFullYear()}`;
@@ -553,11 +573,11 @@ function rendreCal() {
   for (let i = 0; i < 42; i++) {
     const d = new Date(v.getFullYear(), v.getMonth(), 1 - dec + i); if (i >= 35 && d.getMonth() !== v.getMonth()) break;
     const j = iso(d), cr = data.creneaux.filter(c => c.jour === j).sort((a, b) => a.debut.localeCompare(b.debut));
-    cases.push(`<button type="button" class="gj${d.getMonth() !== v.getMonth() ? " hors" : ""}${j < A ? " passe" : ""}${j === A ? " auj" : ""}${j === calSel ? " sel" : ""}" data-cj="${j}" aria-label="${esc(joli(j))}${cr.length ? `, ${pl(cr.length, "créneau")}` : ""}"><span>${d.getDate()}</span>${cr.slice(0, 3).map(c => `<i class="b ${boite(c)}">${esc(hcourt(c.debut))}<br>${esc(hcourt(c.fin))}</i>`).join("")}${cr.length > 3 ? `<i class="plusN">+${cr.length - 3}</i>` : ""}</button>`);
+    cases.push(`<button type="button" class="gj${d.getMonth() !== v.getMonth() ? " hors" : ""}${j < A ? " passe" : ""}${j === A ? " auj" : ""}${j === calSel ? " sel" : ""}${ferie(j) ? " ferie" : ""}" data-cj="${j}" aria-label="${esc(joli(j))}${ferie(j) ? `, férié : ${esc(ferie(j))}` : ""}${cr.length ? `, ${pl(cr.length, "créneau")}` : ""}"><span>${d.getDate()}</span>${ferie(j) ? `<em class="fer">${esc(ferie(j))}</em>` : ""}${cr.slice(0, ferie(j) ? 2 : 3).map(c => `<i class="b ${boite(c)}">${esc(hcourt(c.debut))}<br>${esc(hcourt(c.fin))}</i>`).join("")}${cr.length > (ferie(j) ? 2 : 3) ? `<i class="plusN">+${cr.length - (ferie(j) ? 2 : 3)}</i>` : ""}</button>`);
   }
   $("gcal").innerHTML = ["L","M","M","J","V","S","D"].map(x => `<div class="dw">${x}</div>`).join("") + cases.join("");
   const cr = data.creneaux.filter(c => c.jour === calSel).sort((a, b) => a.debut.localeCompare(b.debut));
-  $("cJour").innerHTML = `<div class="jour">${esc(cap(joli(calSel)))}</div>` + (cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>`
+  $("cJour").innerHTML = `<div class="jour">${esc(cap(joli(calSel)))}</div>` + (ferie(calSel) ? `<p class="aide ferieN">Jour férié (${esc(ferie(calSel))}) : la BU est en principe fermée.</p>` : "") + (cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>`
     : `<div class="vide"><b>Rien de prévu</b>${calSel >= A ? `<button type="button" class="btn acc" id="cRes" style="margin-top:10px">＋ Réserver ce jour</button>` : ""}</div>`);
 }
 document.querySelector(".seg").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (!b) return; vueAcc = b.dataset.vue; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); });
@@ -626,7 +646,7 @@ function rendreRes() {
   for (let i = 0; i < 42; i++) {
     const d = new Date(v.getFullYear(), v.getMonth(), 1 - dec + i); if (i >= 35 && d.getMonth() !== v.getMonth()) break;
     const j = iso(d), n = data.creneaux.filter(c => c.jour === j).length, off = j < A || j > plus(A, 90);
-    cases.push(`<button type="button" class="j${d.getMonth() !== v.getMonth() ? " hors" : ""}${j === A ? " auj" : ""}${res.jours.has(j) ? " coche" : ""}" data-j="${j}" ${off ? "disabled" : ""} aria-pressed="${res.jours.has(j)}" aria-label="${esc(joli(j))}${n ? `, ${pl(n, "créneau")} déjà prévu` : ""}">${d.getDate()}<span class="dots">${n ? `<span class="dot"></span>` : ""}</span></button>`);
+    cases.push(`<button type="button" class="j${d.getMonth() !== v.getMonth() ? " hors" : ""}${j === A ? " auj" : ""}${res.jours.has(j) ? " coche" : ""}${ferie(j) ? " ferie" : ""}" data-j="${j}" ${off ? "disabled" : ""} aria-pressed="${res.jours.has(j)}" aria-label="${esc(joli(j))}${ferie(j) ? `, férié` : ""}${n ? `, ${pl(n, "créneau")} déjà prévu` : ""}"${ferie(j) ? ` title="${esc(ferie(j))}"` : ""}>${d.getDate()}<span class="dots">${n ? `<span class="dot"></span>` : ""}</span></button>`);
   }
   $("cal").innerHTML = ["L","M","M","J","V","S","D"].map((x, k) => `<button type="button" class="dow" data-dow="${k}" aria-label="Tous les ${["lundis","mardis","mercredis","jeudis","vendredis","samedis","dimanches"][k]} du mois">${x}</button>`).join("") + cases.join("");
   // horaire
