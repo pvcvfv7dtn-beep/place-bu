@@ -262,7 +262,7 @@ const CLE = (() => {
   return CLE_INTEGREE.startsWith("__") ? "" : CLE_INTEGREE;
 })();
 const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const STATUT = {a_faire:["Programmé","var(--skyd)"], simule:["Testé","var(--sim)"], reserve:["Réservé","var(--ok)"], partiel:["Partiel","var(--part)"], echec:["Pas de place","var(--ko)"]};
+const STATUT = {a_faire:["Programmé","var(--skyd)"], simule:["Testé","var(--sim)"], reserve:["Réservé","var(--ok)"], partiel:["Partiel","var(--part)"], echec:["Pas de place","var(--ko)"], conflit:["Déjà réservé ailleurs","var(--ko)"]};
 const PRESETS = [["Matin","09:00","13:00"],["Après-midi","14:00","18:00"],["Journée","09:00","16:00"],["Soirée","17:00","20:30"]];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -277,7 +277,7 @@ const hm = (n) => `${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).pa
 
 let data = null, vue = new Date(), sel = null, choix = [], onglet = "plan", coches = new Set();
 let toastT;
-function toast(t) { const m = $("msg"); m.textContent = t; m.classList.add("vu"); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove("vu"), 3800); }
+function toast(t) { const m = $("msg"); m.textContent = t; m.classList.add("vu"); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove("vu"), t.length > 90 ? 9000 : 3800); }
 const setSw = (el, v) => el.setAttribute("aria-checked", String(!!v));
 const sw = (el) => el.getAttribute("aria-checked") === "true";
 for (const id of ["oToute","oShot","simulation"]) $(id).addEventListener("click", () => setSw($(id), !sw($(id))));
@@ -452,7 +452,12 @@ $("suiv").addEventListener("click", () => { vue = new Date(vue.getFullYear(), vu
 
 function clicCarte(e) {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.suppr) action(() => appel("retirer", {id: +b.dataset.suppr}), "Créneau retiré.");
+  if (b.dataset.suppr) {
+    const c = data.creneaux.find(x => x.id === +b.dataset.suppr), vraies = (c?.resas || []).filter(r => !r.simulee);
+    action(() => appel("retirer", {id: +b.dataset.suppr}), vraies.length
+      ? `Créneau retiré. Attention : ${vraies.length > 1 ? "ses réservations restent actives" : "sa réservation reste active"} chez Affluences, annule-la via le lien de l'e-mail Affluences.`
+      : "Créneau retiré.");
+  }
   else if (b.dataset.shot) action(() => appel("basculer", {id: +b.dataset.shot, champ: "shotgun"}));
   else if (b.dataset.test) { b.disabled = true; action(() => appel("lancer", {mode: "test", date: b.dataset.test}), "Test terminé : regarde le statut."); }
   else if (b.dataset.go) { if (data.reglages.simulation) toast("Mode simulation : rien ne sera réservé pour de vrai."); b.disabled = true; action(() => appel("lancer", {mode: "maintenant", date: b.dataset.go}), "Essai terminé : regarde le résultat."); }
