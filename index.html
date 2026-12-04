@@ -324,9 +324,9 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planJPile>.planJW{grid-area:1/1}
 #planJW{touch-action:pan-y;will-change:transform;position:relative;user-select:none;-webkit-user-select:none}
 .planFond{transform:scale(.95) translateY(10px);opacity:.55;background:var(--room)}
-.planDots{display:flex;justify-content:center;gap:5px;margin-top:-2px}
-.planDots i{width:6px;height:6px;border-radius:50%;background:light-dark(#c9d5e3,#2a4466);transition:.2s}
-.planDots i.on{width:16px;border-radius:3px;background:var(--sky)}
+.planDots{display:flex;justify-content:center;gap:3px;flex-wrap:nowrap}
+.planDots button{flex:0 0 auto;width:21px;height:21px;border-radius:50%;border:0;padding:0;background:light-dark(#dfe7f0,#1c3150);color:var(--mute);font:600 10.5px/21px Inter,sans-serif;font-variant-numeric:tabular-nums;transition:background .2s,color .2s,transform .2s}
+.planDots button.on{background:var(--sky);color:#fff;transform:scale(1.12)}
 </style>
 </head>
 <body>
@@ -364,7 +364,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
       <button type="button" class="planHaut" id="planHaut" aria-label="Revenir à mes places"><span>⌃</span> Mes places</button>
       <div class="planJT"><button type="button" class="planNav" id="planP" aria-label="Jour précédent">‹</button><div class="planJTt"><b id="planJTi">BU aujourd'hui</b><span id="planJH"></span></div><button type="button" class="planNav" id="planS" aria-label="Jour suivant">›</button></div>
       <div class="planJPile"><div class="planJW planFond" aria-hidden="true"></div><div class="planJW" id="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div></div>
-      <div class="planDots" id="planDots" aria-hidden="true"></div>
+      <div class="planDots" id="planDots" role="group" aria-label="Choisir le jour"></div>
       <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
       <div id="planJL" class="planJL"></div>
     </div>
@@ -701,7 +701,7 @@ function rendrePlanJour() {
   const d = parse(A), tard = (g) => !planDec && mn(g.debut) > now;
   $("planJTi").textContent = planDec === 0 ? "BU aujourd'hui" : planDec === 1 ? "BU demain" : `BU le ${String(d.getDate()).padStart(2, "0")} ${d.toLocaleDateString("fr-FR", {month: "long"})}`;
   $("planP").disabled = planDec <= 0; $("planS").disabled = planDec >= PLAN_MAX;
-  $("planDots").innerHTML = Array.from({length: PLAN_MAX + 1}, (_, i) => `<i${i === planDec ? ' class="on"' : ""}></i>`).join("");
+  $("planDots").innerHTML = Array.from({length: PLAN_MAX + 1}, (_, i) => `<button type="button" data-dec="${i}"${i === planDec ? ' class="on" aria-current="date"' : ""} aria-label="${esc(joli(plus(auj(), i)))}">${parse(plus(auj(), i)).getDate()}</button>`).join("");
   for (const c of data.creneaux.filter(c => c.jour === A)) for (const r of (reelles(c).length ? reelles(c) : (c.resas || [])))
     gens.push({moi: true, nom: moi.prenom || data.profil?.libelle || "Moi", av: moi.avatar, debut: r.debut, fin: r.fin, place: r.place});
   for (const x of (data.autres || []).filter(x => x.jour === A && !x.simulee)) gens.push({moi: false, nom: x.prenom || x.libelle, av: x.avatar, debut: x.debut, fin: x.fin, place: x.place});
@@ -763,14 +763,15 @@ addEventListener("wheel", e => {
 $("versPlan").addEventListener("click", () => voirPlan(true));
 // glisser la carte du plan : à gauche = jour suivant, à droite = jour précédent
 const carte = $("planJW");
-function changerJour(sens) {
-  const n = planDec + sens; if (n < 0 || n > PLAN_MAX) { carte.animate([{transform: "none"}, {transform: `translateX(${-sens * 14}px)`}, {transform: "none"}], {duration: 260, easing: "ease-out"}); return; }
+function changerJour(sens, cible) {
+  const n = cible ?? planDec + sens; if (n < 0 || n > PLAN_MAX) { carte.animate([{transform: "none"}, {transform: `translateX(${-sens * 14}px)`}, {transform: "none"}], {duration: 260, easing: "ease-out"}); return; }
   const sortie = carte.animate([{transform: carte.style.transform || "none", opacity: 1}, {transform: `translateX(${-sens * 120}%) rotate(${-sens * 14}deg)`, opacity: 0}], {duration: 240, easing: "ease-in", fill: "forwards"});
   sortie.onfinish = () => {
     planDec = n; carte.style.transform = ""; rendrePlanJour(); sortie.cancel();
     carte.animate([{transform: "scale(.94) translateY(10px)", opacity: .4}, {transform: "none", opacity: 1}], {duration: 260, easing: "cubic-bezier(.2,.8,.3,1.1)"});
   };
 }
+$("planDots").addEventListener("click", e => { const b = e.target.closest("[data-dec]"); if (!b) return; const n = +b.dataset.dec; if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); });
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
 let cg = null;
