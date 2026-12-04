@@ -206,23 +206,32 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 .ferieN{color:#c0392b;margin:0 4px 8px}
 .leg2 .fe{width:9px;height:9px;border-radius:50%;background:#c0392b}
 
-.tab.tShot{color:var(--acc)}.tab.tShot[aria-selected=true]{color:#fff;background:linear-gradient(135deg,#ff7a1a,#e8331c)}
-.grpS{display:block;text-transform:none;letter-spacing:0;font-weight:400;margin-top:2px}
-.shZone{display:grid;place-items:center;padding:18px 0 6px}
-.shGo{width:min(64vw,240px);aspect-ratio:1;border-radius:50%;border:0;color:#fff;display:grid;place-content:center;gap:6px;
-  background:radial-gradient(circle at 35% 28%,#ff6a55 0,#e2231a 45%,#9e0f0a 100%);
-  box-shadow:0 10px 0 #6e0906,0 18px 34px -8px #e2231a99,inset 0 -8px 16px #0000002e,inset 0 6px 12px #ffffff40;transition:transform .08s,box-shadow .08s}
-.shGo:active{transform:translateY(8px);box-shadow:0 2px 0 #6e0906,0 6px 14px -6px #e2231a99,inset 0 -6px 14px #0000002e}
-.shGo:disabled{filter:grayscale(.7);opacity:.6}
-.shGoT{font:900 30px/1 Inter,sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 #0000003a}
-.shGoS{font-weight:600;font-size:14px;opacity:.95}
-.shGo.envoi{animation:shPulseB .8s infinite}
-.shWarn{text-align:center;border-radius:14px;padding:10px 12px;background:var(--warnbg);color:var(--warn);font-size:14px}
-.shFerm{font-size:13px;color:var(--mute)}
+/* page Shotgun, style iOS */
+.shV{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--red:#ff3b30;--blue:light-dark(#007aff,#0a84ff);font-family:var(--sys);gap:0}
+.seg button.segShot[aria-selected=true]{color:#ff3b30}
+.shZone{display:grid;place-items:center;padding:26px 0 18px}
+.shGo{width:min(58vw,210px);aspect-ratio:1;border-radius:50%;border:0;color:#fff;display:grid;place-content:center;gap:4px;font-family:var(--sys);
+  background:linear-gradient(180deg,#ff5a4f,#ff3b30 55%,#e0261c);box-shadow:0 12px 28px -10px #ff3b30aa,0 0 0 10px light-dark(#ff3b3014,#ff3b3024);transition:transform .12s cubic-bezier(.3,.7,.4,1)}
+.shGo:active{transform:scale(.94)}
+.shGo:disabled{filter:grayscale(.8);opacity:.5}
+.shGoT{font-weight:700;font-size:26px;letter-spacing:-.01em}
+.shGoS{font-weight:500;font-size:14px;opacity:.9}
+.shGo.envoi{animation:shPulseB 1s infinite}
+.ioH{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.02em;padding:22px 16px 6px}
+.ioF{font-size:13px;color:var(--mute);padding:7px 16px 0;line-height:1.4}
+.shWarn{text-align:center;padding-top:0}
+.ioG{background:var(--sheet);border-radius:12px;overflow:hidden}
+.ioR{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:0 16px;border:0;background:none;font:17px/1.3 var(--sys);color:var(--ink);text-align:left;position:relative;letter-spacing:-.01em}
+.ioR+.ioR::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}
+.ioR:active{background:light-dark(#e5e5ea,#2c2c2e)}
+.ioV{color:var(--mute);font-variant-numeric:tabular-nums}
+.ioAct{color:var(--blue);justify-content:flex-start}
+label.ioR select{width:auto;min-height:0;border:0;background:none;padding:0;font:17px var(--sys);color:var(--mute);text-align:right}
+.shV #shEd{margin:8px;border-radius:10px}
 @keyframes shPulse{50%{opacity:.25}}
 @keyframes shBlink{50%{opacity:.55}}
 @keyframes shPulseB{50%{transform:scale(.97)}}
-@media (prefers-reduced-motion:reduce){.shGo.envoi{animation:none}}
+@media (prefers-reduced-motion:reduce){.shGo.envoi,.shGo{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -243,7 +252,7 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
   <!-- Accueil -->
   <section class="page" id="pAccueil" aria-live="polite">
     <div id="alertes" class="page"></div>
-    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">☰ Liste</button><button type="button" role="tab" data-vue="cal">▦ Calendrier</button></div>
+    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">Liste</button><button type="button" role="tab" data-vue="shot" class="segShot">Shotgun</button><button type="button" role="tab" data-vue="cal">Calendrier</button></div>
     <div id="liste" class="page"></div>
     <div id="vCal" class="page" hidden>
       <div class="card" style="padding:12px 10px">
@@ -252,6 +261,30 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
         <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
       </div>
       <div id="cJour" class="page"></div>
+    </div>
+    <div id="vShot" class="page shV" hidden>
+    <div class="shZone">
+      <button type="button" class="shGo" id="shGo" aria-label="Shotgun maintenant"><span class="shGoT">SHOTGUN</span><span class="shGoS" id="shGoS"></span></button>
+    </div>
+    <div class="shWarn" id="shWarn" hidden></div>
+
+    <div class="ioH">Mes horaires</div>
+    <div class="ioG"><div id="shFav"></div>
+      <div class="recap" id="shEd" hidden style="display:grid;gap:8px;margin-top:10px"><input type="text" id="shEdN" maxlength="24" placeholder="Nom (ex. Après-midi longue)">
+        <div class="hrow"><label>De<select id="shEdA"></select></label><label>À<select id="shEdB"></select></label></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="shEdOk">Enregistrer</button><button type="button" class="btn ghost" id="shEdSup">Supprimer</button><button type="button" class="btn ghost" id="shEdX">Annuler</button></div></div>
+    </div>
+
+    <div class="ioF">Touche un horaire pour lancer. Appui long pour le modifier.</div>
+    <div class="ioH">Autre horaire</div>
+    <div class="ioG">
+      <label class="ioR">Début<select id="shA"></select></label>
+      <label class="ioR">Fin<select id="shB"></select></label>
+      <button type="button" class="ioR ioAct" id="shM">Lancer le shotgun sur cet horaire</button>
+    </div>
+
+    <div class="ioH">Aujourd'hui</div>
+    <div id="shAuj"></div>
     </div>
   </section>
 
@@ -303,36 +336,11 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
       <button type="button" class="row" id="oublier"><span style="color:var(--mute)">Délier cet appareil<small>Pour utiliser un autre profil ici</small></span></button>
     </div>
   </section>
-  <!-- Shotgun du jour même -->
-  <section class="page" id="pShot" hidden>
-    <div class="shZone">
-      <button type="button" class="shGo" id="shGo" aria-label="Shotgun maintenant"><span class="shGoT">SHOTGUN</span><span class="shGoS" id="shGoS"></span></button>
-    </div>
-    <div class="shWarn" id="shWarn" hidden></div>
-
-    <div class="grp">Mes horaires<span class="grpS">touche pour lancer · appui long pour modifier</span></div>
-    <div class="card"><div class="chips" id="shFav"></div>
-      <div class="recap" id="shEd" hidden style="display:grid;gap:8px;margin-top:10px"><input type="text" id="shEdN" maxlength="24" placeholder="Nom (ex. Après-midi longue)">
-        <div class="hrow"><label>De<select id="shEdA"></select></label><label>À<select id="shEdB"></select></label></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="shEdOk">Enregistrer</button><button type="button" class="btn ghost" id="shEdSup">Supprimer</button><button type="button" class="btn ghost" id="shEdX">Annuler</button></div></div>
-    </div>
-
-    <div class="grp">Autre horaire</div>
-    <div class="card" style="display:grid;gap:10px">
-      <div class="hrow"><label>De<select id="shA"></select></label><label>À<select id="shB"></select></label></div>
-      <button type="button" class="btn acc" id="shM">Shotgun sur cet horaire</button>
-      <label class="shFerm">Fermeture de la BU aujourd'hui<select id="shF"></select></label>
-    </div>
-
-    <div class="grp">Aujourd'hui</div>
-    <div id="shAuj"></div>
-  </section>
 </main>
 
 <button type="button" class="fab" id="fab" hidden>＋ Réserver</button>
 <nav class="nav" id="nav" hidden>
   <button class="tab" id="tAcc" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mes places</span><span class="pastille" id="nbAct" hidden></span></button>
-  <button class="tab tShot" id="tShot" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3.5 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.8 2.2-5 .3 1.6 1.1 2.7 2.3 3.2C11 8.5 11.3 5 12 2z"/></svg><span>Shotgun</span></button>
   <button class="tab" id="tRegl" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </nav>
 
@@ -516,9 +524,9 @@ function rendre() {
   $("pill").textContent = !r.actif ? "Robot en pause" : r.simulation ? "Mode test" : "● Robot actif";
   $("etatS").textContent = !r.actif ? "Rien ne sera réservé" : `Prochain passage : cette nuit à minuit (${court(plus(A, 8))})${shotAuj ? " · shotgun en cours" : ""}`;
   // pages
-  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("pShot").hidden = page !== "shot"; $("fab").hidden = page !== "acc";
-  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl")); $("tShot").setAttribute("aria-selected", String(page === "shot"));
-  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages(); rendreShot();
+  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("fab").hidden = page !== "acc" || vueAcc === "shot";
+  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl"));
+  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages();
   if (detId != null) rendreDetail();
   if (!$("fRes").hidden) rendreRes();
 }
@@ -575,14 +583,16 @@ $("liste").addEventListener("click", (e) => { const b = e.target.closest("[data-
 
 // ---- vue calendrier de « Mes places »
 let vueAcc = "liste", calMois = null, calSel = null;
-try { vueAcc = localStorage.getItem("placebu_vue") === "cal" ? "cal" : "liste"; } catch {}
+try { vueAcc = ["cal", "shot"].includes(localStorage.getItem("placebu_vue")) ? localStorage.getItem("placebu_vue") : "liste"; } catch {}
 const boite = (c) => { const [lab, cl] = statut(c); const k = cl === "s-ok" ? "b-ok" : cl === "s-warn" ? "b-warn" : cl === "s-ko" ? "b-ko" : cl === "s-sim" ? "b-sim" : lab === "Shotgun en cours" ? "b-shot" : "b-wait"; return k; };
 const hcourt = (t) => t.replace(/^0/, "").replace(":00", "h").replace(":30", "h30");
 const ligne = (c) => { const [lab, cl] = statut(c); return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; };
 function rendreVue() {
   for (const b of document.querySelectorAll(".seg [data-vue]")) b.setAttribute("aria-selected", String(b.dataset.vue === vueAcc));
-  $("liste").hidden = vueAcc !== "liste"; $("vCal").hidden = vueAcc !== "cal";
+  $("liste").hidden = vueAcc !== "liste"; $("vCal").hidden = vueAcc !== "cal"; $("vShot").hidden = vueAcc !== "shot";
+  $("fab").hidden = page !== "acc" || vueAcc === "shot";
   if (vueAcc === "cal") rendreCal();
+  if (vueAcc === "shot") rendreShot();
 }
 // ---- jours fériés (France métropolitaine), calculés sur place
 const FERIES = {};
@@ -812,7 +822,6 @@ $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hid
 function allerA(p) { page = p; if (data) rendre(); scrollTo({top: 0}); }
 $("tAcc").addEventListener("click", () => allerA("acc"));
 $("tRegl").addEventListener("click", () => allerA("regl"));
-$("tShot").addEventListener("click", () => allerA("shot"));
 $("etat").addEventListener("click", () => allerA("regl"));
 
 // ---- page Shotgun : réserver pour aujourd'hui, tout de suite
@@ -822,8 +831,7 @@ try { const m = JSON.parse(localStorage.getItem("placebu_shot") || "null"); if (
 let FERM = "20:30"; try { FERM = localStorage.getItem("placebu_fermeture") || "20:30"; } catch {}
 const sauveShot = () => { try { localStorage.setItem("placebu_shot", JSON.stringify(SHOTF)); } catch {} };
 const OPTS_H = Array.from({length: 31}, (_, i) => hm(480 + i * 30)).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
-for (const id of ["shA", "shB", "shEdA", "shEdB", "shF"]) $(id).innerHTML = OPTS_H;
-$("shF").value = FERM;
+for (const id of ["shA", "shB", "shEdA", "shEdB"]) $(id).innerHTML = OPTS_H;
 function heureParis() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", {timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
   return {h: +p.hour, m: +p.minute, s: +p.second};
@@ -831,7 +839,7 @@ function heureParis() {
 const debutShot = () => { const p = heureParis(); return hm(Math.floor((p.h * 60 + p.m) / 30) * 30); }; // le robot démarre à la demi-heure en cours
 const duree = (n) => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}` : `${n} min`;
 function tickShot() {
-  if (page !== "shot" || !data) return;
+  if (page !== "acc" || vueAcc !== "shot" || !data) return;
   const a = debutShot(), n = mn(FERM) - mn(a);
   $("shGoS").textContent = shEnvoi ? "Envoi…" : n >= 60 ? `${hh(a)} → ${hh(FERM)} · ${duree(n)}` : "BU bientôt fermée";
   $("shGo").disabled = shEnvoi || n < 60;
@@ -839,16 +847,16 @@ function tickShot() {
 function rendreShot() {
   if (!data) return;
   const r = data.reglages, A = auj();
-  $("shFav").innerHTML = SHOTF.map(([n, a, b], k) => `<button type="button" class="chip shChip" data-k="${k}">${esc(n)} <small>${hh(a)}–${hh(b)}</small></button>`).join("") + `<button type="button" class="chip" id="shAdd">＋ Ajouter</button>`;
+  $("shFav").innerHTML = SHOTF.map(([n, a, b], k) => `<button type="button" class="ioR shChip" data-k="${k}"><span>${esc(n)}</span><span class="ioV">${hh(a)} – ${hh(b)}</span></button>`).join("") + `<button type="button" class="ioR ioAct" id="shAdd">Ajouter un horaire</button>`;
   if (!$("shA").dataset.vu) { $("shA").value = hm(Math.min(mn(debutShot()) + 30, mn(FERM) - 60)); $("shB").value = FERM; $("shA").dataset.vu = "1"; }
   const w = [];
   if (!r.email && !r.simulation) w.push("Renseigne ton e-mail universitaire dans Réglages avant de lancer un shotgun.");
   if (!r.actif) w.push("Robot en pause : un seul essai immédiat, sans les réessais automatiques de :00 et :30.");
   if (r.simulation) w.push("Mode test : le robot fait semblant, rien ne sera réservé pour de vrai.");
   if (ferie(A)) w.push(`Jour férié (${ferie(A)}) : la BU est en principe fermée.`);
-  $("shWarn").hidden = !w.length; $("shWarn").innerHTML = w.map(esc).join("<br>");
+  $("shWarn").hidden = !w.length; $("shWarn").className = "ioF shWarn"; $("shWarn").innerHTML = w.map(esc).join("<br>");
   const cr = data.creneaux.filter(c => c.jour === A).sort((x, y) => x.debut.localeCompare(y.debut));
-  $("shAuj").innerHTML = cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>` : `<div class="vide"><b>Rien pour aujourd'hui</b>Lance un shotgun ci-dessus.</div>`;
+  $("shAuj").innerHTML = cr.length ? `<div class="ioG">${cr.map(ligne).join("")}</div>` : `<div class="ioF">Rien pour aujourd'hui.</div>`;
   tickShot();
 }
 async function lancerShot(a, b) {
@@ -865,7 +873,6 @@ async function lancerShot(a, b) {
 }
 $("shGo").addEventListener("click", () => lancerShot(debutShot(), FERM));
 $("shM").addEventListener("click", () => { if ($("shB").value <= $("shA").value) return toast("La fin doit être après le début."); lancerShot($("shA").value, $("shB").value); });
-$("shF").addEventListener("change", () => { FERM = $("shF").value; try { localStorage.setItem("placebu_fermeture", FERM); } catch {} rendreShot(); });
 const shEditer = (k) => { shEdK = k; shLong = true; navigator.vibrate?.(15); const [n, a, b] = k < SHOTF.length ? SHOTF[k] : ["", debutShot(), FERM];
   $("shEdN").value = n; $("shEdA").value = a; $("shEdB").value = b; $("shEdSup").hidden = k >= SHOTF.length; $("shEd").hidden = false; $("shEdN").focus(); };
 $("shFav").addEventListener("pointerdown", (e) => { const c = e.target.closest(".shChip"); if (!c) return; shLong = false; clearTimeout(shT); shT = setTimeout(() => shEditer(+c.dataset.k), 550); });
