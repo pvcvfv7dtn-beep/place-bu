@@ -751,13 +751,14 @@ const bloque = () => page !== "acc" || document.querySelector("dialog[open], .fe
 let g0 = null;
 addEventListener("touchstart", e => {
   g0 = null; if (bloque() || e.touches.length > 1) return;
-  const t = e.target; if (t.closest && t.closest("input,textarea,select")) return;
+  const t = e.target; if (t.closest && t.closest("input,textarea,select,#nav,.fab,.planDots,.planNav,#planHaut")) return; // la barre du bas et les boutons restent de simples appuis
   g0 = {x: e.touches[0].clientX, y: e.touches[0].clientY, bas: !surPlan && basDePage(), haut: surPlan && hautDuPlan()};
 }, {passive: true});
 addEventListener("touchmove", e => {
   if (!g0) return;
   const dy = g0.y - e.touches[0].clientY, dx = g0.x - e.touches[0].clientX;
   if (Math.abs(dx) > Math.abs(dy)) return;
+  if (Math.abs(dy) < 8) return; // un appui qui bouge à peine reste un appui (sinon iOS annule le clic)
   if ((dy > 0 && g0.bas) || (dy < 0 && g0.haut)) { if (e.cancelable) e.preventDefault(); if (Math.abs(dy) > 28) { const v = dy > 0; g0 = null; voirPlan(v); } }
 }, {passive: false});
 addEventListener("touchend", () => { g0 = null; });
@@ -1136,7 +1137,7 @@ $("agN").onclick = async () => { if (!confirm("Créer un nouveau lien ? Les agen
 
 $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
-function allerA(p) { if (p !== "acc") voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0}); }
+function allerA(p) { voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0}); }
 $("tAcc").addEventListener("click", () => allerA("acc"));
 $("tRegl").addEventListener("click", () => allerA("regl"));
 $("tShot").addEventListener("click", () => allerA("shot"));
