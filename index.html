@@ -270,8 +270,13 @@ main.wrap{padding-top:10px}
 .auMail .auBox{justify-content:flex-start}.auMail .ioIn{text-align:left!important;color:var(--ink)}.auBox select{max-width:none;flex:none;color:var(--ink)}
 
 /* plan du jour, plein écran, accroché au défilement */
-html:has(#pAccueil:not([hidden])){scroll-snap-type:y proximity}
-.planJ{scroll-snap-align:start;min-height:calc(100dvh - 60px);display:grid;align-content:start;gap:10px;padding-top:12px;scroll-margin-top:0}
+/* Mes places : deux « pages » avec butée. Page 1 = liste/calendrier (défilement libre), terminée par « Plan de la BU » ;
+   on glisse encore vers le bas → le plan occupe tout l'écran ; en remontant on retombe avec « Plan de la BU » en bas de l'écran. */
+html.snap:has(#pAccueil:not([hidden])){scroll-snap-type:y mandatory}
+.pageA{scroll-snap-align:start;scroll-margin-top:400px;display:flex;flex-direction:column;gap:inherit}
+.pageA>.versPlan{margin-top:auto;scroll-snap-align:end;scroll-margin-bottom:calc(72px + env(safe-area-inset-bottom))}
+.planLive .svn{fill:light-dark(#8a9bb0,#6f86a6);font:600 15px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.planJ{scroll-snap-align:start;scroll-snap-stop:always;min-height:calc(100dvh - 10px);display:grid;align-content:start;gap:10px;padding-top:12px;scroll-margin-top:0}
 .versPlan{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;display:grid;justify-items:center;gap:0;margin-top:18px;padding:8px}
 .versPlan span{font-size:22px;line-height:.8;animation:rebond 1.6s infinite}
 @keyframes rebond{50%{transform:translateY(4px)}}
@@ -296,6 +301,8 @@ html:has(#pAccueil:not([hidden])){scroll-snap-type:y proximity}
 .avZ{display:flex;gap:12px;align-items:center;margin-top:6px}
 .avGrille{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:8px}
 .avEmo{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:22px}
+.pageA>.versPlan{display:flex;align-items:center;gap:6px;align-self:flex-start;padding:10px 4px;font-size:15px}
+.pageA>.versPlan span{font-size:20px}
 </style>
 </head>
 <body>
@@ -315,6 +322,7 @@ html:has(#pAccueil:not([hidden])){scroll-snap-type:y proximity}
 
   <!-- Accueil -->
   <section class="page" id="pAccueil" aria-live="polite">
+    <div class="pageA" id="pageA">
     <div id="alertes" class="page"></div>
     <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="18" r=".6" fill="currentColor"/></svg>Liste</button><button type="button" role="tab" data-vue="cal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendrier</button></div>
     <div id="liste" class="page"></div>
@@ -326,7 +334,8 @@ html:has(#pAccueil:not([hidden])){scroll-snap-type:y proximity}
       </div>
       <div id="cJour" class="page"></div>
     </div>
-    <button type="button" class="versPlan" id="versPlan">Plan de la BU en direct <span>⌄</span></button>
+    <button type="button" class="versPlan" id="versPlan">Plan de la BU <span>⌄</span></button>
+    </div>
     <div id="planJ" class="planJ">
       <div class="planJT"><b>À la BU aujourd'hui</b><span id="planJH"></span></div>
       <div class="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div>
@@ -400,6 +409,16 @@ html:has(#pAccueil:not([hidden])){scroll-snap-type:y proximity}
           <p class="aide">Quand Affluences t'envoie un e-mail de confirmation, fais un appui long sur le bouton « Confirmer », puis « Copier le lien », et colle-le ici. Je confirme la réservation, puis les suivantes se confirment seules pendant 30 jours.</p>
           <input type="url" id="confL" placeholder="Lien « Confirmer » de l'e-mail Affluences" autocomplete="off" inputmode="url">
           <button type="button" class="btn" id="confB">Confirmer et activer</button>
+        </div>
+      </div>
+      <div id="agZ">
+        <button type="button" class="row" id="agR"><span>Ajouter à mon agenda<small>Google Agenda ou Calendrier Apple, places sûres uniquement</small></span><span class="chev">›</span></button>
+        <div class="sous" id="agD" hidden>
+          <p class="aide">Un agenda qui se met à jour tout seul avec tes places réservées et confirmées (ni le mode test, ni les réservations encore à confirmer). Ce lien est personnel : ne le partage pas.</p>
+          <div style="display:flex;gap:8px"><input type="text" id="agL" readonly value="…" style="flex:1;font-size:13px"><button type="button" class="btn" id="agC">Copier</button></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a class="btn ghost" id="agA" href="#" style="text-align:center;text-decoration:none">Apple</a><a class="btn ghost" id="agG" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Google</a></div>
+          <p class="aide">Sur Google, ajoute-le depuis un ordinateur (calendar.google.com, « Autres agendas », « + », « À partir de l'URL ») : il s'affichera ensuite aussi sur le téléphone. Sur iPhone, « Calendrier Apple » propose directement de s'abonner. Google peut mettre quelques heures à rafraîchir.</p>
+          <button type="button" class="ioLien" id="agN" style="justify-self:start">Changer de lien</button>
         </div>
       </div>
       <div class="row" id="notifZ" hidden><span>Notifications<small id="notifS">Place réservée, confirmation demandée</small></span><button type="button" class="btn ghost" id="notifB" style="min-height:38px">Activer</button></div>
@@ -543,7 +562,7 @@ function rendrePlan() {
       <rect x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>
       ${rang >= 0 ? `<circle class="rang" cx="${st.x+st.w-6}" cy="${st.y+2}" r="11"/><text class="rangt" x="${st.x+st.w-6}" y="${st.y+2}">${rang+1}</text>` : ""}</g>`;
   }).join("");
-  $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">Entrée</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}`;
+  $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}`;
   $("choix").innerHTML = choix.length ? choix.map((n, i) => `<button type="button" class="pick" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}"><i>${i+1}</i>Place ${esc(n)} <span>✕</span></button>`).join("")
     : `<span class="aide">Aucune place choisie.</span>`;
 }
@@ -654,17 +673,25 @@ function rendrePlanJour() {
   const vis = gens.filter(g => mn(g.fin) > now).sort((p, q) => p.debut.localeCompare(q.debut));
   $("planJH").textContent = `${hh(data.paris_heure || "")} · ${vis.length ? pl(new Set(vis.map(g => g.nom)).size, "personne") : "personne pour l'instant"}`;
   const tables = RANGEES.flatMap(r => (r.cols || [0,1,2,3,4,5]).map(c => { const [x,w] = COLS[c]; return `<rect class="table" x="${x-4}" y="${r.y-42}" width="${w+8}" height="84" rx="8"/>`; })).join("");
-  const seats = SIEGES.map(st => `<rect class="sv" x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/>`).join("");
+  const seats = SIEGES.map(st => `<rect class="sv" x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text class="svn" x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>`).join("");
   const pris = new Set(), pions = [];
   for (const g of vis) {
     const num = nomCourt(g.place), st = SIEGES.find(s => String(s.num) === num); if (!st) continue;
     const k = num + (mn(g.debut) <= now ? "a" : "b"); if (pris.has(num) && mn(g.debut) > now) continue; pris.add(num);
     pions.push(avatarSvg(g.av, g.nom, st.x + st.w / 2, st.y + 17, 24, `${mn(g.debut) > now ? "plus" : ""}${g.moi ? " moi" : ""}`));
   }
-  $("planL").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">Entrée</text>${tables}${seats}${pions.join("")}`;
+  caleSnap();
+  $("planL").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text>${tables}${seats}${pions.join("")}`;
   $("planJL").innerHTML = vis.length ? `<div class="ioG">${vis.map(g => `<div class="ioR planP${mn(g.debut) > now ? " plus" : ""}">${avatarHtml(g.av, g.nom, g.moi ? "moi" : "")}<span style="flex:1">${esc(g.moi ? `${g.nom} (toi)` : g.nom)}<small>place ${esc(nomCourt(g.place))} · ${hh(g.debut)}–${hh(g.fin)}${mn(g.debut) > now ? " · arrive plus tard" : ""}</small></span></div>`).join("")}</div>`
     : `<div class="ioF" style="text-align:center">Aucune réservation en cours ou à venir aujourd'hui.</div>`;
 }
+// la page 1 de « Mes places » remplit tout l'écran : « Plan de la BU » tombe pile au-dessus de la barre du bas
+function caleSnap() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) return;
+  const nav = document.querySelector(".nav")?.offsetHeight || 72;
+  pa.style.minHeight = Math.max(0, innerHeight - (pa.getBoundingClientRect().top + scrollY) - nav) + "px";
+  $("versPlan").style.scrollMarginBottom = nav + "px";
+  if (!caleSnap.fait) { caleSnap.fait = true; setTimeout(() => { scrollTo({top: 0}); document.documentElement.classList.add("snap"); }, 400); } }
+addEventListener("resize", caleSnap);
 $("versPlan").addEventListener("click", () => $("planJ").scrollIntoView({behavior: "smooth", block: "start"}));
 
 function rendreAlertes() {
@@ -957,6 +984,21 @@ $("favB").addEventListener("click", () => ouvrirPlan("fav", (data.reglages.place
 let compteVu = false;
 $("compteR").addEventListener("click", () => { $("compteD").hidden = !$("compteD").hidden; rendreReglages(); });
 $("confR").addEventListener("click", () => { $("confD").hidden = !$("confD").hidden; });
+// ---- agenda (abonnement ICS : places réelles et confirmées seulement)
+let agJeton = null;
+function rendreAgenda() {
+  const https = `${URL_API.replace("action=api", "action=ics")}&t=${agJeton}`, webcal = https.replace(/^https:/, "webcal:");
+  $("agL").value = https; $("agA").href = webcal;
+  $("agG").href = "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(webcal);
+}
+async function chargerAgenda(nouveau = false) { const j = await appel("agenda", nouveau ? {nouveau: true} : {}); agJeton = j.jeton; rendreAgenda(); }
+$("agR").addEventListener("click", async () => {
+  $("agD").hidden = !$("agD").hidden;
+  if (!$("agD").hidden && !agJeton) { try { await chargerAgenda(); } catch (e) { toast("Oups : " + e.message); } }
+});
+$("agC").onclick = async () => { if (!agJeton) return; try { await navigator.clipboard.writeText($("agL").value); toast("Lien de l'agenda copié."); } catch { $("agL").select(); } };
+$("agN").onclick = async () => { if (!confirm("Créer un nouveau lien ? Les agendas abonnés à l'ancien ne se mettront plus à jour.")) return; try { await chargerAgenda(true); toast("Nouveau lien créé : réabonne ton agenda avec celui-ci."); } catch (e) { toast("Oups : " + e.message); } };
+
 $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
 function allerA(p) { page = p; if (data) rendre(); scrollTo({top: 0}); }
