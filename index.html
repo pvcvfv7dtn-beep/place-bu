@@ -599,8 +599,16 @@ $("ajout").addEventListener("submit", (e) => {
   action(async () => {
     await appel("ajouter", {jours, debut: a, fin: b, places: pl, toute_place: sw($("oToute")), shotgun: shot || sw($("oShot"))});
     choix = []; coches.clear();
-    if (shot) { toast("Shotgun lancé : premier essai en cours…"); await appel("lancer", {mode: "maintenant", date: data.paris_aujourdhui}); }
-  }, shot ? (data.reglages.actif ? "Premier essai fait. Le robot continue à chaque demi-heure." : "Premier essai fait. Active le robot pour qu'il continue tout seul.") : `${jours.length} créneau(x) programmé(s).`)
+    if (shot) { toast("Shotgun lancé : premier essai en cours…"); await appel("lancer", {mode: "maintenant", date: data.paris_aujourdhui}); return; }
+    // jours déjà ouverts à la réservation (J+7 au plus) : un essai immédiat, une seule fois, sans attendre minuit
+    const limite = new Date(data.paris_aujourdhui + "T12:00:00Z"); limite.setUTCDate(limite.getUTCDate() + 7);
+    const ouverts = jours.filter(j => j <= limite.toISOString().slice(0, 10));
+    if (ouverts.length && data.reglages.actif) {
+      toast(`Réservations déjà ouvertes : essai immédiat sur ${ouverts.length} jour(s)…`);
+      for (const j of ouverts) await appel("lancer", {mode: "maintenant", date: j});
+    }
+  }, shot ? (data.reglages.actif ? "Premier essai fait. Le robot continue à chaque demi-heure." : "Premier essai fait. Active le robot pour qu'il continue tout seul.")
+       : `${jours.length} créneau(x) programmé(s).` + (data.reglages.actif ? "" : " Active le robot pour qu'il réserve."))
   .finally(() => { $("go").disabled = false; });
 });
 
