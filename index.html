@@ -113,7 +113,7 @@ main{padding-top:14px;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .j.coche .dot{background:var(--selink)}
 /* puces */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:42px;border-radius:99px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-weight:600;font-size:14px}
+.chip{-webkit-touch-callout:none;min-height:42px;border-radius:99px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223a}
 .chip small{font-weight:400;opacity:.8}
 .hrow{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
@@ -176,6 +176,27 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 #msg.vu{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#msg,.sw,.sw::after{transition:none}.feuille,.voile{animation:none}}
 @media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* bascule liste / calendrier */
+.seg{display:flex;background:light-dark(#dde5ee,#0c1829);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px #0f1f3620}
+.gcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.gcal .dw{font-size:11.5px;font-weight:700;color:var(--mute);text-align:center;padding-bottom:2px}
+.gj{min-height:64px;border:0;border-radius:10px;background:var(--soft);padding:3px 2px;display:flex;flex-direction:column;gap:2px;align-items:stretch;text-align:left;font-size:12px}
+.gj>span{font-weight:600;padding-left:3px}
+.gj.hors{opacity:.35}.gj.passe{opacity:.5}
+.gj.auj{box-shadow:inset 0 0 0 2px var(--acc)}
+.gj.sel{outline:2px solid var(--selbg);outline-offset:-2px}
+.b{display:block;border-radius:5px;font-size:10px;font-weight:700;line-height:1.25;padding:1px 2px;text-align:center;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#fff;letter-spacing:-.02em}
+.b-ok{background:var(--ok)}.b-warn{background:#e08a1e}.b-wait{background:var(--skyd)}.b-ko{background:var(--ko)}.b-sim{background:var(--sim)}
+.b-shot{background:linear-gradient(90deg,#ff7a1a,#e8476b,#7c5cff,#2fa3e6,#21b573);background-size:300% 100%;animation:arc 6s linear infinite}
+@keyframes arc{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){.b-shot{animation:none}}
+.plusN{font-size:9.5px;color:var(--mute);padding-left:3px}
+.leg2{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--mute);padding:0 4px}
+.leg2 span{display:flex;align-items:center;gap:5px}.leg2 .b{width:14px;height:9px;padding:0}
+.gj .b+.b{margin-top:1px}
 </style>
 </head>
 <body>
@@ -196,14 +217,24 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
   <!-- Accueil -->
   <section class="page" id="pAccueil" aria-live="polite">
     <div id="alertes" class="page"></div>
+    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">☰ Liste</button><button type="button" role="tab" data-vue="cal">▦ Calendrier</button></div>
     <div id="liste" class="page"></div>
+    <div id="vCal" class="page" hidden>
+      <div class="card" style="padding:12px 10px">
+        <div class="mois" style="padding:0 4px 8px"><button type="button" class="ico" id="cPrec" aria-label="Mois précédent">‹</button><b id="cMois"></b><button type="button" class="ico" id="cSuiv" aria-label="Mois suivant">›</button></div>
+        <div class="gcal" id="gcal"></div>
+        <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span></div>
+      </div>
+      <div id="cJour" class="page"></div>
+    </div>
   </section>
 
   <!-- Réglages -->
   <section class="page" id="pRegl" hidden>
     <div class="grp">Mon compte</div>
     <div class="card" style="padding-top:4px;padding-bottom:4px">
-      <div class="sous" style="padding-top:12px">
+      <button type="button" class="row" id="compteR" aria-expanded="false"><span>Mes informations<small id="compteS"></small></span><span class="chev" id="compteE">›</span></button>
+      <div class="sous" id="compteD" hidden>
         <label>E-mail universitaire (@u-bordeaux.fr)<input type="email" id="email" autocomplete="email" placeholder="prenom.nom@etu.u-bordeaux.fr"></label>
         <div class="two"><label>Prénom<input type="text" id="prenom" autocomplete="given-name"></label><label>Nom<input type="text" id="nom" autocomplete="family-name"></label></div>
         <div class="sauve" id="sauve" aria-live="polite"></div>
@@ -224,6 +255,16 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
         </div>
       </div>
       <div class="row" id="notifZ" hidden><span>Notifications<small id="notifS">Place réservée, confirmation demandée</small></span><button type="button" class="btn ghost" id="notifB" style="min-height:38px">Activer</button></div>
+    </div>
+
+    <div class="grp">Prise en main</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <button type="button" class="row" id="impR"><span>Importer mes réservations existantes<small>Celles faites avant l'app, directement sur Affluences</small></span><span class="chev">›</span></button>
+      <div class="sous" id="impD" hidden>
+        <p class="aide">Dans chaque e-mail de réservation Affluences, fais un appui long sur le bouton « Annuler » (sans l'ouvrir !), puis « Copier le lien », et colle-le ici. Je lis la réservation sans la modifier et je l'ajoute à Mes places. Une réservation par lien.</p>
+        <input type="url" id="impL" placeholder="Lien « Annuler » de l'e-mail Affluences" autocomplete="off" inputmode="url">
+        <button type="button" class="btn" id="impB">Importer cette réservation</button>
+      </div>
     </div>
 
     <div class="grp">Appareils et profils</div>
@@ -265,6 +306,9 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
   <div class="etape">
     <h3><i>2</i>Quel horaire ?</h3>
     <div class="chips" id="presets"></div>
+    <p class="aide" id="presetsAide">Astuce : appui long sur Matin, Après-midi… pour changer leurs horaires.</p>
+    <div class="recap" id="pEd" hidden style="display:grid;gap:8px"><b id="pEdT"></b><div class="hrow"><label>De<select id="pEdA"></select></label><label>À<select id="pEdB"></select></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="pEdOk">Enregistrer</button><button type="button" class="btn ghost" id="pEdRaz">Valeurs d'origine</button><button type="button" class="btn ghost" id="pEdX">Annuler</button></div></div>
     <div class="hrow" id="hAutre" hidden><label>De<select id="debut"></select></label><label>À<select id="fin"></select></label><span class="duree" id="duree"></span></div>
   </div>
   <div class="etape">
@@ -306,7 +350,9 @@ const CLE = (() => {
   return CLE_INTEGREE.startsWith("__") ? "" : CLE_INTEGREE;
 })();
 const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const PRESETS = [["Matin","09:00","13:00"],["Après-midi","14:00","18:00"],["Journée","09:00","16:00"],["Soirée","17:00","20:30"]];
+const PRESETS0 = [["Matin","09:00","13:00"],["Après-midi","14:00","18:00"],["Journée","09:00","16:00"],["Soirée","17:00","20:30"]];
+let PRESETS = PRESETS0.map(x => [...x]);
+try { const m = JSON.parse(localStorage.getItem("placebu_horaires") || "null"); if (Array.isArray(m) && m.length === 4) PRESETS = m; } catch {}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -431,7 +477,7 @@ function rendre() {
   // pages
   $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("fab").hidden = page !== "acc";
   $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl"));
-  rendreAlertes(); rendreListe(); rendreReglages();
+  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages();
   if (detId != null) rendreDetail();
   if (!$("fRes").hidden) rendreRes();
 }
@@ -461,7 +507,7 @@ $("alertes").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.det) return ouvrirDetail(+b.dataset.det);
   const k = b.dataset.al;
-  if (k === "regl") { allerA("regl"); $("email").focus(); }
+  if (k === "regl") { allerA("regl"); $("compteD").hidden = false; rendreReglages(); $("email").focus(); }
   else if (k === "activer") basculerRobot();
   else if (k === "reel") enregistrerReglages({simulation: false}, "Mode réel : le robot réserve pour de vrai.");
   else if (k === "conf") { allerA("regl"); $("confD").hidden = false; $("confL").focus(); }
@@ -485,6 +531,40 @@ function rendreListe() {
   }).join("");
 }
 $("liste").addEventListener("click", (e) => { const b = e.target.closest("[data-det]"); if (b) ouvrirDetail(+b.dataset.det); });
+
+// ---- vue calendrier de « Mes places »
+let vueAcc = "liste", calMois = null, calSel = null;
+try { vueAcc = localStorage.getItem("placebu_vue") === "cal" ? "cal" : "liste"; } catch {}
+const boite = (c) => { const [lab, cl] = statut(c); const k = cl === "s-ok" ? "b-ok" : cl === "s-warn" ? "b-warn" : cl === "s-ko" ? "b-ko" : cl === "s-sim" ? "b-sim" : lab === "Shotgun en cours" ? "b-shot" : "b-wait"; return k; };
+const hcourt = (t) => t.replace(/^0/, "").replace(":00", "h").replace(":30", "h30");
+const ligne = (c) => { const [lab, cl] = statut(c); return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; };
+function rendreVue() {
+  for (const b of document.querySelectorAll(".seg [data-vue]")) b.setAttribute("aria-selected", String(b.dataset.vue === vueAcc));
+  $("liste").hidden = vueAcc !== "liste"; $("vCal").hidden = vueAcc !== "cal";
+  if (vueAcc === "cal") rendreCal();
+}
+function rendreCal() {
+  const A = auj(); if (!calMois) calMois = parse(A); if (!calSel) calSel = A;
+  const v = calMois; $("cMois").textContent = `${MOIS[v.getMonth()]} ${v.getFullYear()}`;
+  const m0 = parse(A), mMax = parse(plus(A, 92));
+  $("cPrec").disabled = v.getFullYear() * 12 + v.getMonth() <= m0.getFullYear() * 12 + m0.getMonth();
+  $("cSuiv").disabled = v.getFullYear() * 12 + v.getMonth() >= mMax.getFullYear() * 12 + mMax.getMonth();
+  const d0 = new Date(v.getFullYear(), v.getMonth(), 1), dec = (d0.getDay() + 6) % 7, cases = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(v.getFullYear(), v.getMonth(), 1 - dec + i); if (i >= 35 && d.getMonth() !== v.getMonth()) break;
+    const j = iso(d), cr = data.creneaux.filter(c => c.jour === j).sort((a, b) => a.debut.localeCompare(b.debut));
+    cases.push(`<button type="button" class="gj${d.getMonth() !== v.getMonth() ? " hors" : ""}${j < A ? " passe" : ""}${j === A ? " auj" : ""}${j === calSel ? " sel" : ""}" data-cj="${j}" aria-label="${esc(joli(j))}${cr.length ? `, ${pl(cr.length, "créneau")}` : ""}"><span>${d.getDate()}</span>${cr.slice(0, 3).map(c => `<i class="b ${boite(c)}">${esc(hcourt(c.debut))}<br>${esc(hcourt(c.fin))}</i>`).join("")}${cr.length > 3 ? `<i class="plusN">+${cr.length - 3}</i>` : ""}</button>`);
+  }
+  $("gcal").innerHTML = ["L","M","M","J","V","S","D"].map(x => `<div class="dw">${x}</div>`).join("") + cases.join("");
+  const cr = data.creneaux.filter(c => c.jour === calSel).sort((a, b) => a.debut.localeCompare(b.debut));
+  $("cJour").innerHTML = `<div class="jour">${esc(cap(joli(calSel)))}</div>` + (cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>`
+    : `<div class="vide"><b>Rien de prévu</b>${calSel >= A ? `<button type="button" class="btn acc" id="cRes" style="margin-top:10px">＋ Réserver ce jour</button>` : ""}</div>`);
+}
+document.querySelector(".seg").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (!b) return; vueAcc = b.dataset.vue; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); });
+$("gcal").addEventListener("click", (e) => { const b = e.target.closest("[data-cj]"); if (!b) return; calSel = b.dataset.cj; const d = parse(calSel); if (d.getMonth() !== calMois.getMonth()) calMois = new Date(d.getFullYear(), d.getMonth(), 1); rendreCal(); });
+$("cJour").addEventListener("click", (e) => { const b = e.target.closest("[data-det]"); if (b) return ouvrirDetail(+b.dataset.det); if (e.target.id === "cRes") ouvrirRes(calSel); });
+$("cPrec").addEventListener("click", () => { calMois = new Date(calMois.getFullYear(), calMois.getMonth() - 1, 1); rendreCal(); });
+$("cSuiv").addEventListener("click", () => { calMois = new Date(calMois.getFullYear(), calMois.getMonth() + 1, 1); rendreCal(); });
 
 // ---- détail d'une réservation
 let detId = null, confirmSupprC = false;
@@ -551,7 +631,10 @@ function rendreRes() {
   $("cal").innerHTML = ["L","M","M","J","V","S","D"].map((x, k) => `<button type="button" class="dow" data-dow="${k}" aria-label="Tous les ${["lundis","mardis","mercredis","jeudis","vendredis","samedis","dimanches"][k]} du mois">${x}</button>`).join("") + cases.join("");
   // horaire
   const pre = [...(avecAuj ? [["Dès maintenant", prochaineDemi(), "20:30"]] : []), ...PRESETS];
-  $("presets").innerHTML = pre.map(([n, a, b]) => `<button type="button" class="chip" data-a="${a}" data-b="${b}" aria-pressed="${!res.autre && res.a === a && res.b === b}">${n} <small>${hh(a)}–${hh(b)}</small></button>`).join("") + `<button type="button" class="chip" data-autre="1" aria-pressed="${res.autre}">Autre…</button>`;
+  $("presets").innerHTML = pre.map(([n, a, b]) => `<button type="button" class="chip" data-a="${a}" data-b="${b}" data-k="${PRESETS.findIndex(x => x[0] === n)}" aria-pressed="${!res.autre && res.a === a && res.b === b}">${esc(n)} <small>${hh(a)}–${hh(b)}</small></button>`).join("") + `<button type="button" class="chip" data-autre="1" aria-pressed="${res.autre}">Autre…</button>`;
+  $("presetsAide").hidden = !!localStorage.getItem("placebu_astuce_horaires");
+  if (editK != null) { const [n, a, b] = PRESETS[editK]; $("pEdT").textContent = `Horaires de « ${n} »`; $("pEdA").value = a; $("pEdB").value = b; }
+  $("pEd").hidden = editK == null;
   $("hAutre").hidden = !res.autre; $("debut").value = res.a; $("fin").value = res.b;
   const d = mn(res.b) - mn(res.a);
   $("duree").textContent = d <= 0 ? "La fin doit être après le début" : d > 720 ? "12 h maximum" : `soit ${Math.floor(d/60) ? Math.floor(d/60) + " h" : ""}${d%60 ? " 30" + (d < 60 ? " min" : "") : ""}`;
@@ -589,7 +672,21 @@ $("cal").addEventListener("click", (e) => {
 });
 $("prec").addEventListener("click", () => { res.vue = new Date(res.vue.getFullYear(), res.vue.getMonth()-1, 1); rendreRes(); });
 $("suiv").addEventListener("click", () => { res.vue = new Date(res.vue.getFullYear(), res.vue.getMonth()+1, 1); rendreRes(); });
-$("presets").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; if (c.dataset.autre) res.autre = !res.autre; else { res.autre = false; res.a = c.dataset.a; res.b = c.dataset.b; } rendreRes(); });
+// appui long (ou clic droit) sur Matin, Après-midi… : modifier ses horaires, retenus sur cet appareil
+let editK = null, appuiT = null, appuiLong = false;
+const editer = (k) => { if (!(k >= 0)) return; editK = k; appuiLong = true; try { localStorage.setItem("placebu_astuce_horaires", "1"); } catch {} navigator.vibrate?.(15); rendreRes(); };
+$("presets").addEventListener("pointerdown", (e) => { const c = e.target.closest(".chip[data-k]"); if (!c) return; appuiLong = false; clearTimeout(appuiT); appuiT = setTimeout(() => editer(+c.dataset.k), 550); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("presets").addEventListener(ev, () => clearTimeout(appuiT));
+$("presets").addEventListener("contextmenu", (e) => { const c = e.target.closest(".chip[data-k]"); if (!c) return; e.preventDefault(); clearTimeout(appuiT); editer(+c.dataset.k); });
+$("presets").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; if (appuiLong) { appuiLong = false; return; } if (c.dataset.autre) res.autre = !res.autre; else { res.autre = false; res.a = c.dataset.a; res.b = c.dataset.b; } rendreRes(); });
+$("pEdA").innerHTML = $("debut").innerHTML; $("pEdB").innerHTML = $("fin").innerHTML;
+$("pEdOk").addEventListener("click", () => {
+  const a = $("pEdA").value, b = $("pEdB").value; if (b <= a) return toast("La fin doit être après le début.");
+  PRESETS[editK] = [PRESETS[editK][0], a, b]; try { localStorage.setItem("placebu_horaires", JSON.stringify(PRESETS)); } catch {}
+  res.autre = false; res.a = a; res.b = b; editK = null; rendreRes(); toast("Horaires enregistrés sur cet appareil ✓");
+});
+$("pEdRaz").addEventListener("click", () => { PRESETS[editK] = [...PRESETS0[editK]]; try { localStorage.setItem("placebu_horaires", JSON.stringify(PRESETS)); } catch {} editK = null; rendreRes(); });
+$("pEdX").addEventListener("click", () => { editK = null; rendreRes(); });
 $("debut").addEventListener("change", () => { res.a = $("debut").value; rendreRes(); });
 $("fin").addEventListener("change", () => { res.b = $("fin").value; rendreRes(); });
 $("ou").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; if (c.dataset.ou === "plan") return ouvrirPlan("res", res.places); res.ou = c.dataset.ou; rendreRes(); });
@@ -617,6 +714,9 @@ let saisie = false;
 function rendreReglages() {
   const r = data.reglages;
   if (!saisie && !$("pRegl").contains(document.activeElement)) { $("email").value = r.email ?? ""; $("prenom").value = r.prenom ?? ""; $("nom").value = r.nom ?? ""; }
+  $("compteS").textContent = r.email ? [r.email, [r.prenom, r.nom].filter(Boolean).join(" ")].filter(Boolean).join(" · ") : "E-mail pas encore renseigné";
+  if (!r.email && !compteVu) { $("compteD").hidden = false; compteVu = true; }
+  $("compteE").textContent = $("compteD").hidden ? "›" : "⌄"; $("compteR").setAttribute("aria-expanded", String(!$("compteD").hidden));
   const fav = (r.places_defaut || []).map(numDe);
   $("favS").textContent = fav.length ? `${fav.join(", ")} · utilisées quand tu choisis « Mes favorites »` : "Aucune · choisis-les une fois sur le plan";
   setSw($("robot"), r.actif); setSw($("simulation"), r.simulation);
@@ -645,12 +745,14 @@ async function enregistrerReglages(extra = {}, message = "") {
 for (const id of ["email", "prenom", "nom"]) { $(id).addEventListener("input", () => { saisie = true; $("sauve").textContent = ""; }); $(id).addEventListener("change", () => enregistrerReglages()); }
 function basculerRobot() {
   const actif = !data.reglages.actif;
-  if (actif && !(($("email").value || data.reglages.email) || "").includes("@")) { allerA("regl"); $("email").focus(); return toast("Renseigne d'abord ton e-mail universitaire."); }
+  if (actif && !(($("email").value || data.reglages.email) || "").includes("@")) { allerA("regl"); $("compteD").hidden = false; rendreReglages(); $("email").focus(); return toast("Renseigne d'abord ton e-mail universitaire."); }
   enregistrerReglages({actif}, actif ? (data.reglages.simulation ? "Robot activé, en mode test." : "Robot activé ✓") : "Robot en pause.");
 }
 $("robot").addEventListener("click", basculerRobot);
 $("simulation").addEventListener("click", () => { const s = !data.reglages.simulation; enregistrerReglages({simulation: s}, s ? "Mode test : rien ne sera réservé pour de vrai." : "Mode réel : le robot réserve pour de vrai."); });
 $("favB").addEventListener("click", () => ouvrirPlan("fav", (data.reglages.places_defaut || []).map(numDe)));
+let compteVu = false;
+$("compteR").addEventListener("click", () => { $("compteD").hidden = !$("compteD").hidden; rendreReglages(); });
 $("confR").addEventListener("click", () => { $("confD").hidden = !$("confD").hidden; });
 $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
@@ -673,6 +775,22 @@ async function confirmerLien(lien, bouton) {
   finally { if (bouton) bouton.disabled = false; }
 }
 $("confB").addEventListener("click", () => confirmerLien($("confL").value, $("confB")));
+
+// ---- import d'une réservation faite hors de l'app (lien « Annuler » de l'e-mail : lecture seule côté robot)
+$("impR").addEventListener("click", () => { $("impD").hidden = !$("impD").hidden; if (!$("impD").hidden) $("impL").focus(); });
+$("impB").addEventListener("click", async () => {
+  const lien = $("impL").value.trim();
+  if (!lien) return toast("Colle d'abord le lien du bouton « Annuler » de l'e-mail Affluences.");
+  $("impB").disabled = true;
+  try {
+    const r = await appel("importer", {lien});
+    const j = new Date(r.jour + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+    toast(r.deja ? `La réservation du ${j} était déjà dans Mes places.` : `Réservation du ${j}, ${hcourt(String(r.debut).slice(0, 5))}–${hcourt(String(r.fin).slice(0, 5))}${r.place ? " (" + r.place + ")" : ""} importée ✓ Tu peux coller le lien suivant.`);
+    $("impL").value = "";
+    await charger();
+  } catch (err) { toast(err.message); }
+  finally { $("impB").disabled = false; }
+});
 
 // ---- notifications push (seulement dans l'app servie en https, installée sur l'écran d'accueil)
 const b64 = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
