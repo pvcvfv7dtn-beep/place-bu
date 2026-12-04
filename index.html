@@ -418,7 +418,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
       <div class="occLeg"><div class="plage"><span>Plage</span><select id="plD" aria-label="Début de la plage"></select><span id="plA" hidden>→</span><select id="plF" hidden aria-label="Fin de la plage"></select></div>
       <div class="leg2" id="legJ"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
       <div class="leg2" id="legP" hidden><span><i class="oc oc-g"></i>Libre sur toute la plage</span><span><i class="oc oc-o1"></i>Très libre</span><span><i class="oc oc-o2"></i>Un peu libre</span><span><i class="oc oc-r"></i>Pas libre</span></div></div>
-      <p class="aide occAide">Glisse vers le bas sur le plan pour afficher les places libres (touche ensuite une place pour son détail), et pareil pour revenir.</p>
+      <p class="aide occAide">Glisse vers le haut sur le plan pour afficher les places libres (touche ensuite une place pour son détail), et pareil pour revenir.</p>
       <div id="planJL" class="planJL"></div>
     </div>
   </section>
@@ -993,9 +993,13 @@ carte.addEventListener("pointermove", e => {
   const dx = e.clientX - cg.x, dy = e.clientY - cg.y;
   if (cg.h === null && Math.hypot(dx, dy) > 8) { clearTimeout(cg.t); cg.h = Math.abs(dx) > Math.abs(dy) ? true : "v"; try { carte.setPointerCapture(e.pointerId); } catch {} }
   if (cg.h === "v") {
-    // vers le haut : on fait défiler la page entière ; vers le bas : léger élastique, et au lâcher on bascule le mode couleurs
-    if (dy < 0 || cg.sc) { cg.sc = true; carte.style.transform = ""; const d = py - e.clientY; planEl.scrollTop += d; cg.vit = d / Math.max(8, e.timeStamp - pt); return; }
-    carte.style.transform = `translateY(${Math.min(24, dy / 4)}px)`; return; }
+    // vers le bas : on fait défiler la page entière (et en haut du plan, on revient à Mes places) ; vers le haut : léger élastique, et au lâcher on bascule le mode couleurs
+    if (dy > 0 || cg.sc) {
+      if (!cg.sc) cg.haut0 = planEl.scrollTop <= 1;
+      cg.sc = true; carte.style.transform = ""; const d = py - e.clientY; planEl.scrollTop += d; cg.vit = d / Math.max(8, e.timeStamp - pt);
+      if (cg.haut0 && dy > 60) { cg = null; voirPlan(false); }
+      return; }
+    carte.style.transform = `translateY(${Math.max(-24, dy / 4)}px)`; return; }
   if (cg.h === true) { const bout = (dx > 0 && planDec <= 0) || (dx < 0 && planDec >= PLAN_MAX) ? .3 : 1; carte.style.transform = `translateX(${dx * bout}px) rotate(${dx * bout / 22}deg)`; }
 });
 const finCarte = e => {
@@ -1003,7 +1007,7 @@ const finCarte = e => {
   if (h === "v" && sc) { if (Math.abs(vit) > .3) planEl.scrollBy({top: vit * 260, behavior: "smooth"}); return; } // élan après le défilement
   if (h === "loupe") { fermerLoupe(); return; }
   if (h === "v") { carte.animate([{transform: carte.style.transform}, {transform: "none"}], {duration: 180, easing: "ease-out"}); carte.style.transform = "";
-    if (e.type === "pointerup" && e.clientY - cgY > 40) basculerOcc(); return; }
+    if (e.type === "pointerup" && cgY - e.clientY > 40) basculerOcc(); return; }
   if (h === null && e.type === "pointerup" && occMode) {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-n]") || [...document.querySelectorAll("#planL [data-n]")].find(r => { const b = r.getBoundingClientRect(); return e.clientX >= b.left - 4 && e.clientX <= b.right + 4 && e.clientY >= b.top - 4 && e.clientY <= b.bottom + 4; });
     if (el) { occSel = el.dataset.n; rendrePlanJour(); try { navigator.vibrate?.(5); } catch {} setTimeout(() => $("occDet").scrollIntoView({behavior: "smooth", block: "nearest"}), 50); }
