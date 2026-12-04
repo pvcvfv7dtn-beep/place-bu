@@ -271,7 +271,7 @@ main.wrap{padding-top:10px}
   <!-- Accueil -->
   <section class="page" id="pAccueil" aria-live="polite">
     <div id="alertes" class="page"></div>
-    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste">📋 Liste</button><button type="button" role="tab" data-vue="shot" class="segShot">🔥 Shotgun</button><button type="button" role="tab" data-vue="cal">📅 Calendrier</button></div>
+    <div class="seg" role="tablist" aria-label="Affichage"><button type="button" role="tab" data-vue="liste"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="18" r=".6" fill="currentColor"/></svg>Liste</button><button type="button" role="tab" data-vue="cal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendrier</button></div>
     <div id="liste" class="page"></div>
     <div id="vCal" class="page" hidden>
       <div class="card" style="padding:12px 10px">
@@ -281,7 +281,11 @@ main.wrap{padding-top:10px}
       </div>
       <div id="cJour" class="page"></div>
     </div>
-    <div id="vShot" class="page shV" hidden>
+  </section>
+
+  <!-- Shotgun du jour même -->
+  <section class="page" id="pShot" hidden>
+    <div id="vShot" class="page shV">
     <div class="shZone">
       <button type="button" class="shGo" id="shGo" aria-label="Shotgun maintenant"><span class="shGoT">SHOTGUN</span><span class="shGoS" id="shGoS"></span></button>
     </div>
@@ -360,6 +364,7 @@ main.wrap{padding-top:10px}
 <button type="button" class="fab" id="fab" hidden>＋ Réserver</button>
 <nav class="nav" id="nav" hidden>
   <button class="tab" id="tAcc" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mes places</span><span class="pastille" id="nbAct" hidden></span></button>
+  <button class="tab" id="tShot" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg><span>Shotgun</span></button>
   <button class="tab" id="tRegl" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </nav>
 
@@ -553,9 +558,9 @@ function rendre() {
   $("pill").textContent = !r.actif ? "Robot en pause" : r.simulation ? "Mode test" : "● Robot actif";
   $("etatS").textContent = !r.actif ? "Rien ne sera réservé" : `Prochain passage : cette nuit à minuit (${court(plus(A, 8))})${shotAuj ? " · shotgun en cours" : ""}`;
   // pages
-  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("fab").hidden = page !== "acc" || vueAcc === "shot";
-  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl"));
-  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages();
+  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("pShot").hidden = page !== "shot"; $("fab").hidden = page !== "acc";
+  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl")); $("tShot").setAttribute("aria-selected", String(page === "shot"));
+  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages(); rendreShot();
   if (detId != null) rendreDetail();
   if (!$("fRes").hidden) rendreRes();
 }
@@ -610,16 +615,14 @@ $("liste").addEventListener("click", (e) => { const b = e.target.closest("[data-
 
 // ---- vue calendrier de « Mes places »
 let vueAcc = "liste", calMois = null, calSel = null;
-try { vueAcc = ["cal", "shot"].includes(localStorage.getItem("placebu_vue")) ? localStorage.getItem("placebu_vue") : "liste"; } catch {}
+try { vueAcc = localStorage.getItem("placebu_vue") === "cal" ? "cal" : "liste"; } catch {}
 const boite = (c) => { const [lab, cl] = statut(c); const k = cl === "s-part" ? "b-part" : cl === "s-ok" ? "b-ok" : cl === "s-warn" ? "b-warn" : cl === "s-ko" ? "b-ko" : cl === "s-sim" ? "b-sim" : lab === "Shotgun en cours" ? "b-shot" : "b-wait"; return k; };
 const hcourt = (t) => t.replace(/^0/, "").replace(":00", "h").replace(":30", "h30");
 const ligne = (c) => { const [lab, cl] = statut(c); return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; };
 function rendreVue() {
   for (const b of document.querySelectorAll(".seg [data-vue]")) b.setAttribute("aria-selected", String(b.dataset.vue === vueAcc));
-  $("liste").hidden = vueAcc !== "liste"; $("vCal").hidden = vueAcc !== "cal"; $("vShot").hidden = vueAcc !== "shot";
-  $("fab").hidden = page !== "acc" || vueAcc === "shot";
+  $("liste").hidden = vueAcc !== "liste"; $("vCal").hidden = vueAcc !== "cal";
   if (vueAcc === "cal") rendreCal();
-  if (vueAcc === "shot") rendreShot();
 }
 // ---- jours fériés (France métropolitaine), calculés sur place
 const FERIES = {};
@@ -849,6 +852,7 @@ $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hid
 function allerA(p) { page = p; if (data) rendre(); scrollTo({top: 0}); }
 $("tAcc").addEventListener("click", () => allerA("acc"));
 $("tRegl").addEventListener("click", () => allerA("regl"));
+$("tShot").addEventListener("click", () => allerA("shot"));
 $("etat").addEventListener("click", () => allerA("regl"));
 
 // ---- page Shotgun : réserver pour aujourd'hui, tout de suite
@@ -866,7 +870,7 @@ function heureParis() {
 const debutShot = () => { const p = heureParis(); return hm(Math.floor((p.h * 60 + p.m) / 30) * 30); }; // le robot démarre à la demi-heure en cours
 const duree = (n) => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}` : `${n} min`;
 function tickShot() {
-  if (page !== "acc" || vueAcc !== "shot" || !data) return;
+  if (page !== "shot" || !data) return;
   const a = debutShot(), n = mn(FERM) - mn(a);
   $("shGoS").textContent = shEnvoi ? "Envoi…" : n >= 60 ? `${hh(a)} → ${hh(FERM)} · ${duree(n)}` : "BU bientôt fermée";
   $("shGo").disabled = shEnvoi || n < 60;
