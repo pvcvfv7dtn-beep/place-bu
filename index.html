@@ -817,25 +817,28 @@ $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
 // loupe : appui maintenu 1 s → tout le cadre du plan zoome autour du doigt ; en gardant le doigt posé,
 // glisser (gauche, droite, haut, bas, diagonale) déplace le zoom dans ce sens, sans sortir du plan. Lâcher = vue normale.
-const LOUPE_Z = 2.6;
+const LOUPE_Z = 1.8, VB0 = [30, 350, 1300, 1215]; // zoom vectoriel (on change le viewBox) : les numéros restent nets, sans flou ni tremblement
 let loupe = null;
+function vbLoupe(z) {
+  const {r, x0, y0, fx, fy, x, y} = loupe, W = r.width, H = r.height, [X, Y, VW, VH] = VB0;
+  const k = 1.6, cx = Math.min(W, Math.max(0, fx + (x - x0) * k)), cy = Math.min(H, Math.max(0, fy + (y - y0) * k));
+  const w = VW / z, h = VH / z, u = X + cx / W * VW, v = Y + cy / H * VH, sx = (x0 - r.left) / W, sy = (y0 - r.top) / H;
+  const vx = Math.min(X + VW - w, Math.max(X, u - sx * w)), vy = Math.min(Y + VH - h, Math.max(Y, v - sy * h));
+  loupe.svg.setAttribute("viewBox", `${vx.toFixed(1)} ${vy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+}
+function animerZoom(de, a, fin) {
+  const t0 = performance.now(), d = 200;
+  const pas = (t) => { if (!loupe) return; const p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3); loupe.z = de + (a - de) * e; vbLoupe(loupe.z); if (p < 1) requestAnimationFrame(pas); else fin?.(); };
+  requestAnimationFrame(pas);
+}
 function ouvrirLoupe(x, y) {
   const svg = $("planL"), r = svg.getBoundingClientRect();
-  loupe = {svg, r, x0: x, y0: y, fx: x - r.left, fy: y - r.top};
-  g0 = null; svg.style.transformOrigin = "0 0"; carte.classList.add("zoom");
-  svg.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1.1)"; placerLoupe(x, y);
-  setTimeout(() => { if (loupe) svg.style.transition = "transform .06s linear"; }, 260);
+  loupe = {svg, r, x0: x, y0: y, x, y, fx: x - r.left, fy: y - r.top, z: 1};
+  g0 = null; carte.classList.add("zoom"); animerZoom(1, LOUPE_Z);
   try { navigator.vibrate?.(10); } catch {}
 }
-function placerLoupe(x, y) {
-  if (!loupe) return;
-  const {r, x0, y0, fx, fy} = loupe, W = r.width, H = r.height, Z = LOUPE_Z;
-  // point du plan à garder sous le point d'appui : il avance dans le sens du glissement
-  const k = 1.6, cx = fx + (x - x0) * k, cy = fy + (y - y0) * k, sx = x0 - r.left, sy = y0 - r.top;
-  const tx = Math.min(0, Math.max(W - Z * W, sx - Z * cx)), ty = Math.min(0, Math.max(H - Z * H, sy - Z * cy));
-  loupe.svg.style.transform = `translate(${tx}px, ${ty}px) scale(${Z})`;
-}
-function fermerLoupe() { if (!loupe) return; const s = loupe.svg; loupe = null; carte.classList.remove("zoom"); s.style.transition = "transform .25s ease-out"; s.style.transform = ""; setTimeout(() => { if (!loupe) s.style.transition = ""; }, 260); }
+function placerLoupe(x, y) { if (!loupe) return; loupe.x = x; loupe.y = y; if (!loupe.raf) loupe.raf = requestAnimationFrame(() => { if (!loupe) return; loupe.raf = 0; vbLoupe(loupe.z); }); }
+function fermerLoupe() { if (!loupe) return; const s = loupe.svg; loupe = null; carte.classList.remove("zoom"); s.setAttribute("viewBox", VB0.join(" ")); }
 carte.addEventListener("touchmove", e => { if (loupe && e.cancelable) e.preventDefault(); }, {passive: false}); // pas de défilement pendant la loupe
 carte.addEventListener("contextmenu", e => e.preventDefault());
 
