@@ -205,6 +205,30 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 .j.ferie::after{content:"";position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:#c0392b}
 .ferieN{color:#c0392b;margin:0 4px 8px}
 .leg2 .fe{width:9px;height:9px;border-radius:50%;background:#c0392b}
+
+.tab.tShot{color:var(--acc)}.tab.tShot[aria-selected=true]{color:#fff;background:linear-gradient(135deg,#ff7a1a,#e8331c)}
+.grpS{display:block;text-transform:none;letter-spacing:0;font-weight:400;margin-top:2px}
+.shHero{border-radius:22px;padding:16px;color:#fff;background:radial-gradient(120% 90% at 100% 0,#ff9a3d 0,#e8331c 55%,#8f1410 100%);box-shadow:0 10px 30px -12px #e8331c99;display:grid;gap:12px}
+.shTop{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.shLive{display:flex;align-items:center;gap:7px;text-transform:uppercase;font-size:12.5px;letter-spacing:.08em}
+.shLive i{width:9px;height:9px;border-radius:50%;background:#fff;animation:shPulse 1.2s infinite}
+.shClock{font:700 22px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.shCd{display:grid;gap:2px}.shCd small{opacity:.85;font-size:13px}
+.shCd b{font:800 34px/1.05 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.shHero.chaud .shCd b{animation:shBlink 1s steps(2) infinite}
+.shGo{border:0;border-radius:18px;min-height:92px;background:#fff;color:#c4260f;display:grid;place-content:center;gap:4px;box-shadow:0 6px 0 #00000033;transition:transform .08s}
+.shGo:active{transform:translateY(3px);box-shadow:0 3px 0 #00000033}
+.shGo:disabled{opacity:.6}
+.shGoT{font:800 24px/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.shGoS{font-weight:600;font-size:15px;color:#7a1a0c}
+.shGo.envoi{animation:shPulseB .8s infinite}
+.shNote{margin:0;font-size:13px;opacity:.9}
+.shWarn{margin-top:10px;border-radius:14px;padding:10px 12px;background:var(--warnbg);color:var(--warn);font-size:14px}
+.shFerm{font-size:13px;color:var(--mute)}
+@keyframes shPulse{50%{opacity:.25}}
+@keyframes shBlink{50%{opacity:.55}}
+@keyframes shPulseB{50%{transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.shLive i,.shHero.chaud .shCd b,.shGo.envoi{animation:none}}
 </style>
 </head>
 <body>
@@ -285,11 +309,39 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
       <button type="button" class="row" id="oublier"><span style="color:var(--mute)">Délier cet appareil<small>Pour utiliser un autre profil ici</small></span></button>
     </div>
   </section>
+  <!-- Shotgun du jour même -->
+  <section class="page" id="pShot" hidden>
+    <div class="shHero">
+      <div class="shTop"><span class="shLive"><i></i>Aujourd'hui</span><span class="shClock" id="shClock">--:--</span></div>
+      <div class="shCd"><small id="shCdT">Prochaine libération de places</small><b id="shCd">--:--</b></div>
+      <button type="button" class="shGo" id="shGo"><span class="shGoT">🔥 Shotgun maintenant</span><span class="shGoS" id="shGoS"></span></button>
+      <p class="shNote" id="shNote"></p>
+    </div>
+    <div class="shWarn" id="shWarn" hidden></div>
+
+    <div class="grp">Mes horaires<span class="grpS">touche pour lancer · appui long pour modifier</span></div>
+    <div class="card"><div class="chips" id="shFav"></div>
+      <div class="recap" id="shEd" hidden style="display:grid;gap:8px;margin-top:10px"><input type="text" id="shEdN" maxlength="24" placeholder="Nom (ex. Après-midi longue)">
+        <div class="hrow"><label>De<select id="shEdA"></select></label><label>À<select id="shEdB"></select></label></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="shEdOk">Enregistrer</button><button type="button" class="btn ghost" id="shEdSup">Supprimer</button><button type="button" class="btn ghost" id="shEdX">Annuler</button></div></div>
+    </div>
+
+    <div class="grp">Autre horaire</div>
+    <div class="card" style="display:grid;gap:10px">
+      <div class="hrow"><label>De<select id="shA"></select></label><label>À<select id="shB"></select></label></div>
+      <button type="button" class="btn acc" id="shM">Shotgun sur cet horaire</button>
+      <label class="shFerm">Fermeture de la BU aujourd'hui<select id="shF"></select></label>
+    </div>
+
+    <div class="grp">Aujourd'hui</div>
+    <div id="shAuj"></div>
+  </section>
 </main>
 
 <button type="button" class="fab" id="fab" hidden>＋ Réserver</button>
 <nav class="nav" id="nav" hidden>
   <button class="tab" id="tAcc" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mes places</span><span class="pastille" id="nbAct" hidden></span></button>
+  <button class="tab tShot" id="tShot" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3.5 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.8 2.2-5 .3 1.6 1.1 2.7 2.3 3.2C11 8.5 11.3 5 12 2z"/></svg><span>Shotgun</span></button>
   <button class="tab" id="tRegl" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </nav>
 
@@ -473,9 +525,9 @@ function rendre() {
   $("pill").textContent = !r.actif ? "Robot en pause" : r.simulation ? "Mode test" : "● Robot actif";
   $("etatS").textContent = !r.actif ? "Rien ne sera réservé" : `Prochain passage : cette nuit à minuit (${court(plus(A, 8))})${shotAuj ? " · shotgun en cours" : ""}`;
   // pages
-  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("fab").hidden = page !== "acc";
-  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl"));
-  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages();
+  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("pShot").hidden = page !== "shot"; $("fab").hidden = page !== "acc";
+  $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl")); $("tShot").setAttribute("aria-selected", String(page === "shot"));
+  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages(); rendreShot();
   if (detId != null) rendreDetail();
   if (!$("fRes").hidden) rendreRes();
 }
@@ -769,7 +821,86 @@ $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hid
 function allerA(p) { page = p; if (data) rendre(); scrollTo({top: 0}); }
 $("tAcc").addEventListener("click", () => allerA("acc"));
 $("tRegl").addEventListener("click", () => allerA("regl"));
+$("tShot").addEventListener("click", () => allerA("shot"));
 $("etat").addEventListener("click", () => allerA("regl"));
+
+// ---- page Shotgun : réserver pour aujourd'hui, tout de suite
+const SHOT0 = [["Après-midi longue", "13:00", "20:30"], ["Fin de journée", "17:00", "20:30"], ["Midi", "12:00", "14:00"]];
+let SHOTF = SHOT0.map(x => [...x]), shEdK = null, shT = null, shLong = false, shEnvoi = false;
+try { const m = JSON.parse(localStorage.getItem("placebu_shot") || "null"); if (Array.isArray(m)) SHOTF = m; } catch {}
+let FERM = "20:30"; try { FERM = localStorage.getItem("placebu_fermeture") || "20:30"; } catch {}
+const sauveShot = () => { try { localStorage.setItem("placebu_shot", JSON.stringify(SHOTF)); } catch {} };
+const OPTS_H = Array.from({length: 31}, (_, i) => hm(480 + i * 30)).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+for (const id of ["shA", "shB", "shEdA", "shEdB", "shF"]) $(id).innerHTML = OPTS_H;
+$("shF").value = FERM;
+function heureParis() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", {timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {h: +p.hour, m: +p.minute, s: +p.second};
+}
+const debutShot = () => { const p = heureParis(); return hm(Math.floor((p.h * 60 + p.m) / 30) * 30); }; // le robot démarre à la demi-heure en cours
+const duree = (n) => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}` : `${n} min`;
+function tickShot() {
+  if (page !== "shot" || !data) return;
+  const p = heureParis(), sec = (p.m % 30) * 60 + p.s, reste = 1800 - sec;
+  $("shClock").textContent = `${String(p.h).padStart(2, "0")}:${String(p.m).padStart(2, "0")}:${String(p.s).padStart(2, "0")}`;
+  const enCours = sec < 600;
+  $("shCdT").textContent = enCours ? "Libération des places en cours" : "Prochaine libération de places";
+  $("shCd").textContent = enCours ? "MAINTENANT" : `dans ${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, "0")}`;
+  document.querySelector(".shHero").classList.toggle("chaud", enCours);
+  const a = debutShot(), n = mn(FERM) - mn(a);
+  $("shGoS").textContent = n >= 60 ? `${hh(a)} → ${hh(FERM)} · ${duree(n)}` : "BU bientôt fermée";
+  $("shGo").disabled = shEnvoi || n < 60;
+}
+function rendreShot() {
+  if (!data) return;
+  const r = data.reglages, A = auj();
+  $("shFav").innerHTML = SHOTF.map(([n, a, b], k) => `<button type="button" class="chip shChip" data-k="${k}">${esc(n)} <small>${hh(a)}–${hh(b)}</small></button>`).join("") + `<button type="button" class="chip" id="shAdd">＋ Ajouter</button>`;
+  if (!$("shA").dataset.vu) { $("shA").value = hm(Math.min(mn(debutShot()) + 30, mn(FERM) - 60)); $("shB").value = FERM; $("shA").dataset.vu = "1"; }
+  const w = [];
+  if (!r.email && !r.simulation) w.push("Renseigne ton e-mail universitaire dans Réglages avant de lancer un shotgun.");
+  if (!r.actif) w.push("Robot en pause : un seul essai immédiat, sans les réessais automatiques de :00 et :30.");
+  if (r.simulation) w.push("Mode test : le robot fait semblant, rien ne sera réservé pour de vrai.");
+  if (ferie(A)) w.push(`Jour férié (${ferie(A)}) : la BU est en principe fermée.`);
+  $("shWarn").hidden = !w.length; $("shWarn").innerHTML = w.map(esc).join("<br>");
+  $("shNote").textContent = `N'importe quelle place, tes favorites d'abord. Si rien n'est libre, le robot réessaie à chaque :00 et :30 jusqu'à la fermeture.`;
+  const cr = data.creneaux.filter(c => c.jour === A).sort((x, y) => x.debut.localeCompare(y.debut));
+  $("shAuj").innerHTML = cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>` : `<div class="vide"><b>Rien pour aujourd'hui</b>Lance un shotgun ci-dessus.</div>`;
+  tickShot();
+}
+async function lancerShot(a, b) {
+  const A = auj(), r = data.reglages, d0 = mn(debutShot()), debut = hm(Math.max(mn(a), d0));
+  if (!r.email && !r.simulation) { toast("Renseigne d'abord ton e-mail universitaire dans Réglages."); return; }
+  if (mn(b) - mn(debut) < 60) return toast(`Il reste moins d'1 h entre ${hh(debut)} et ${hh(b)} : choisis une fin plus tardive.`);
+  shEnvoi = true; $("shGo").classList.add("envoi"); tickShot(); navigator.vibrate?.(30);
+  toast(`Shotgun lancé : ${hh(debut)} → ${hh(b)}…`);
+  await action(async () => {
+    await appel("ajouter", {jours: [A], debut, fin: b, places: [], toute_place: true, shotgun: true});
+    await appel("lancer", {mode: "maintenant", date: A});
+  }, "Essai terminé : regarde le résultat ci-dessous.");
+  shEnvoi = false; $("shGo").classList.remove("envoi"); rendreShot();
+}
+$("shGo").addEventListener("click", () => lancerShot(debutShot(), FERM));
+$("shM").addEventListener("click", () => { if ($("shB").value <= $("shA").value) return toast("La fin doit être après le début."); lancerShot($("shA").value, $("shB").value); });
+$("shF").addEventListener("change", () => { FERM = $("shF").value; try { localStorage.setItem("placebu_fermeture", FERM); } catch {} rendreShot(); });
+const shEditer = (k) => { shEdK = k; shLong = true; navigator.vibrate?.(15); const [n, a, b] = k < SHOTF.length ? SHOTF[k] : ["", debutShot(), FERM];
+  $("shEdN").value = n; $("shEdA").value = a; $("shEdB").value = b; $("shEdSup").hidden = k >= SHOTF.length; $("shEd").hidden = false; $("shEdN").focus(); };
+$("shFav").addEventListener("pointerdown", (e) => { const c = e.target.closest(".shChip"); if (!c) return; shLong = false; clearTimeout(shT); shT = setTimeout(() => shEditer(+c.dataset.k), 550); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("shFav").addEventListener(ev, () => clearTimeout(shT));
+$("shFav").addEventListener("contextmenu", (e) => { const c = e.target.closest(".shChip"); if (!c) return; e.preventDefault(); clearTimeout(shT); shEditer(+c.dataset.k); });
+$("shFav").addEventListener("click", (e) => {
+  if (e.target.closest("#shAdd")) return shEditer(SHOTF.length);
+  const c = e.target.closest(".shChip"); if (!c) return; if (shLong) { shLong = false; return; }
+  const [, a, b] = SHOTF[+c.dataset.k]; lancerShot(a, b);
+});
+$("shEdOk").addEventListener("click", () => {
+  const n = $("shEdN").value.trim() || "Mon horaire", a = $("shEdA").value, b = $("shEdB").value;
+  if (b <= a) return toast("La fin doit être après le début.");
+  SHOTF[shEdK] = [n, a, b]; sauveShot(); $("shEd").hidden = true; rendreShot();
+});
+$("shEdSup").addEventListener("click", () => { SHOTF.splice(shEdK, 1); sauveShot(); $("shEd").hidden = true; rendreShot(); });
+$("shEdX").addEventListener("click", () => { $("shEd").hidden = true; });
+$("shAuj").addEventListener("click", (e) => { const b = e.target.closest("[data-det]"); if (b) ouvrirDetail(+b.dataset.det); });
+setInterval(tickShot, 1000);
 
 // ---- confirmation automatique : le lien de l'e-mail Affluences fait du robot un « appareil de confiance » (30 jours)
 async function confirmerLien(lien, bouton) {
