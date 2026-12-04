@@ -291,8 +291,8 @@ html.surPlan .fab{opacity:0;pointer-events:none}
 .planLive{min-width:0}
 .planLive .sv{fill:var(--sheet);stroke:light-dark(#c9d5e3,#2a4466);stroke-width:1.2}
 .pion .pfond{fill:var(--sheet)}.pion .pbord{fill:none;stroke:var(--skyd);stroke-width:4}
-.pion .plet{font:800 26px Inter,sans-serif;fill:var(--skyd);text-anchor:middle;dominant-baseline:central}
-.pion .pemo{font-size:28px;text-anchor:middle;dominant-baseline:central}
+.pion .plet{font:800 33px Inter,sans-serif;fill:var(--skyd);text-anchor:middle;dominant-baseline:central}
+.pion .pemo{font-size:35px;text-anchor:middle;dominant-baseline:central}
 .pion.moi .pbord{stroke:var(--acc);stroke-width:5}.pion.moi .plet{fill:var(--acc)}
 .pion.plus{opacity:.38;filter:grayscale(1)}
 .planLeg .pv{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--skyd);background:var(--sheet);display:inline-block}
@@ -360,15 +360,16 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .oc.oc-g{background:#c9f0d3;border-color:#34b35a}.oc.oc-b1{background:#d6e9ff;border-color:#60a5fa}.oc.oc-b2{background:#93bdf7;border-color:#1d4ed8}
 .oc.oc-o1{background:#ffe2c2;border-color:#fb923c}.oc.oc-o2{background:#fdb47a;border-color:#c2410c}.oc.oc-r{background:#f7a8a8;border-color:#d12a2a}
 .plage{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--mute)}
-.plage select{min-height:36px;padding:4px 10px;border-radius:10px;font-size:15px;width:auto}
+.plage select{min-height:40px;padding:4px 10px;border-radius:10px;font-size:16px;width:auto;touch-action:manipulation}
 .occDet{padding:12px 14px;display:grid;gap:8px}
 .occDT{display:flex;justify-content:space-between;align-items:center}.occDT b{font:700 18px Outfit,Inter,sans-serif}
 .occDT .ico{border:0;background:none;color:var(--mute);font-size:16px;width:32px;height:32px}
 .occDL{margin:0;font-size:15px}
 .occBar{display:flex;gap:2px;height:14px}.occBar i{flex:1;border-radius:3px}
-.occBar .li{background:#34b35a}.occBar .pr{background:#e5787d}.occBar .pa{background:light-dark(#dfe5ec,#22324a)}
+.occBar .li{background:#7ee29a}.occBar .pr{background:#e5787d}.occBar .pa{background:light-dark(#dfe5ec,#22324a)}
 .occAx{position:relative;height:14px;font-size:11.5px;color:var(--mute);margin-top:-4px}.occAx span{position:absolute;top:0;white-space:nowrap}
 .planLive .sv.sel{stroke:var(--ink);stroke-width:4}
+#planJW.occ .svn{font-weight:700;font-size:17px;fill:light-dark(#1e2b3c,#e6edf5)}
 </style>
 </head>
 <body>
@@ -774,21 +775,33 @@ function chargerOcc(jour) {
   const c = occCache[jour]; if (c && Date.now() - c.t < 120000) return Promise.resolve(c.d);
   return occEnCours[jour] ||= appel("occupation", {date: jour}).then(d => { occCache[jour] = {t: Date.now(), d, m: new Map(Object.entries(d.places || {}).map(([k, v]) => [norm(k), v]))}; return d; }).finally(() => { delete occEnCours[jour]; });
 }
+const PLAGE_H = Array.from({length: 25}, (_, i) => hm(510 + i * 30)); // 8h30 → 20h30
 function rendrePlageUI() {
-  const H = Array.from({length: 25}, (_, i) => hm(510 + i * 30));
-  if (!$("plD").options.length) {
-    $("plD").innerHTML = `<option value="">Toute la journée</option>` + H.slice(0, -1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
-    $("plF").innerHTML = H.slice(1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+  $("plD").innerHTML = `<option value="">Toute la journée</option>` + PLAGE_H.slice(0, -1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+  $("plD").value = occPlage ? occPlage[0] : "";
+  $("plF").hidden = $("plA").hidden = !occPlage;
+  if (occPlage) { // la fin ne propose que des heures après le début : plus de choix impossible
+    $("plF").innerHTML = PLAGE_H.filter(t => mn(t) > mn(occPlage[0])).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+    $("plF").value = occPlage[1];
   }
-  $("plD").value = occPlage ? occPlage[0] : ""; $("plF").hidden = !occPlage; $("plA").hidden = !occPlage;
-  if (occPlage) $("plF").value = occPlage[1];
   $("legJ").hidden = !!occPlage; $("legP").hidden = !occPlage;
 }
-function majPlage() {
-  const d = $("plD").value; let f = $("plF").value || "20:30";
-  if (!d) occPlage = null; else { if (mn(f) <= mn(d)) f = hm(Math.min(mn(d) + 120, 1230)); occPlage = [d, f]; }
+function majPlage(e) {
+  const d = $("plD").value;
+  if (!d) occPlage = null;
+  else {
+    let f = e?.target?.id === "plF" ? $("plF").value : (occPlage?.[1] || "");
+    if (!f || mn(f) <= mn(d)) f = hm(Math.min(mn(d) + 180, 1230)); // début changé : on garde la fin si elle reste après, sinon début + 3 h
+    occPlage = [d, f];
+  }
   try { localStorage.setItem("placebu_plage", JSON.stringify(occPlage)); } catch {}
   rendrePlageUI(); rendrePlanJour();
+}
+function basculerOcc() {
+  occMode = !occMode; if (!occMode) occSel = null; carte.classList.toggle("occ", occMode); $("planJ").classList.toggle("occ", occMode);
+  rendrePlageUI();
+  try { navigator.vibrate?.(8); } catch {}
+  rendrePlanJour();
 }
 // détail d'une place touchée en mode disponibilités : ses moments libres de la journée
 let occSel = null;
@@ -808,12 +821,6 @@ function rendreOccDet(A) {
     + `<div class="occBar">${H.map((h, i) => { const t = mn(h); return `<i class="${t + 30 <= now ? "pa" : s[i] === "1" ? "li" : "pr"}" title="${hh(h)}"></i>`; }).join("")}</div>`
     + `<div class="occAx">${[t0, 720, 960, t1].map((t, k) => `<span style="left:${pc(t)}%;transform:translateX(${k === 0 ? 0 : k === 3 ? -100 : -50}%)">${hh(hm(t))}</span>`).join("")}</div>`;
   $("occDX").onclick = () => { occSel = null; rendrePlanJour(); };
-}
-function basculerOcc() {
-  occMode = !occMode; if (!occMode) occSel = null; carte.classList.toggle("occ", occMode); $("planJ").classList.toggle("occ", occMode);
-  rendrePlageUI();
-  try { navigator.vibrate?.(8); } catch {}
-  rendrePlanJour();
 }
 // voyage dans le temps : 0 = aujourd'hui, 1 = demain… (glisser la carte du plan à gauche/droite, façon Tinder)
 const PLAN_MAX = 14; let planDec = 0;
@@ -841,7 +848,7 @@ function rendrePlanJour() {
   for (const g of vis) {
     const num = nomCourt(g.place), st = SIEGES.find(s => String(s.num) === num); if (!st) continue;
     const k = num + (mn(g.debut) <= now ? "a" : "b"); if (pris.has(num) && tard(g)) continue; pris.add(num);
-    pions.push(avatarSvg(g.av, g.nom, st.x + st.w / 2, st.y + 17, 24, `${tard(g) ? "plus" : ""}${g.moi ? " moi" : ""}`));
+    pions.push(avatarSvg(g.av, g.nom, st.x + st.w / 2, st.y + 17, 30, `${tard(g) ? "plus" : ""}${g.moi ? " moi" : ""}`));
   }
   calePage(); rendreOccDet(A);
   $("planL").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text>${tables}${seats}${pions.join("")}`;
@@ -859,7 +866,11 @@ let surPlan = false, planOcc = false, planSeq = 0;
 function voirPlan(v) {
   v = !!v && page === "acc"; if (v === surPlan) return;
   surPlan = v; planOcc = true; const my = ++planSeq; setTimeout(() => { if (my === planSeq) planOcc = false; }, 520);
-  if (v) { planEl.scrollTop = 0; if (planDec) { planDec = 0; rendrePlanJour(); } }
+  if (v) { planEl.scrollTop = 0;
+    // depuis le calendrier : ouvrir le plan sur le jour sélectionné (s'il est dans la fenêtre 0..PLAN_MAX)
+    let cible = 0;
+    if (vueAcc === "cal" && calSel) { for (let i = 0; i <= PLAN_MAX; i++) if (plus(auj(), i) === calSel) { cible = i; break; } }
+    if (planDec !== cible) { planDec = cible; rendrePlanJour(); } }
   document.documentElement.classList.toggle("surPlan", v);
 }
 const basDePage = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
@@ -921,7 +932,7 @@ const finFrotte = e => {
   if (e.type === "pointerup" && !f.bouge) { const n = rondProche(e.clientX); if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); }
 };
 $("planDots").addEventListener("pointerup", finFrotte); $("planDots").addEventListener("pointercancel", finFrotte);
-$("plD").addEventListener("change", majPlage); $("plF").addEventListener("change", majPlage);
+for (const id of ["plD", "plF"]) { $(id).addEventListener("change", majPlage); $(id).addEventListener("input", majPlage); }
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
 // loupe : appui maintenu 1 s → tout le cadre du plan zoome autour du doigt ; en gardant le doigt posé,
