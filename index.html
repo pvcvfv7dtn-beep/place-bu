@@ -345,7 +345,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 #planJW.zoom::after{opacity:1}
 #planJW.zoom{box-shadow:0 14px 34px #0f1f3633,0 2px 8px #0f1f361f}
 #planJW{touch-action:none}
-.occLeg,.planJ.occ .planLeg{display:none}.planJ.occ .occLeg{display:flex}
+.occLeg,.planJ.occ .planLeg{display:none}.planJ.occ .occLeg{display:grid;gap:8px}
 .occAide{text-align:center;margin:0;font-size:12.5px}.planJ.occ .occAide{display:none}
 .occMsg{margin:0;text-align:center;font-size:13px;color:var(--mute)}.occMsg:empty{display:none}
 .planLive .sv{transition:fill .25s,stroke .25s}
@@ -359,6 +359,8 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .oc{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
 .oc.oc-g{background:#c9f0d3;border-color:#34b35a}.oc.oc-b1{background:#d6e9ff;border-color:#60a5fa}.oc.oc-b2{background:#93bdf7;border-color:#1d4ed8}
 .oc.oc-o1{background:#ffe2c2;border-color:#fb923c}.oc.oc-o2{background:#fdb47a;border-color:#c2410c}.oc.oc-r{background:#f7a8a8;border-color:#d12a2a}
+.plage{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--mute)}
+.plage select{min-height:36px;padding:4px 10px;border-radius:10px;font-size:15px;width:auto}
 </style>
 </head>
 <body>
@@ -399,7 +401,9 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
       <div class="planDots" id="planDots" role="group" aria-label="Choisir le jour"></div>
       <p class="occMsg" id="occMsg" role="status"></p>
       <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
-      <div class="leg2 occLeg"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
+      <div class="occLeg"><div class="plage"><span>Plage</span><select id="plD" aria-label="Début de la plage"></select><span id="plA" hidden>→</span><select id="plF" hidden aria-label="Fin de la plage"></select></div>
+      <div class="leg2" id="legJ"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
+      <div class="leg2" id="legP" hidden><span><i class="oc oc-g"></i>Libre sur toute la plage</span><span><i class="oc oc-o1"></i>Très libre</span><span><i class="oc oc-o2"></i>Un peu libre</span><span><i class="oc oc-r"></i>Pas libre</span></div></div>
       <p class="aide occAide">Glisse vers le haut ou le bas sur le plan pour afficher les places libres, et pareil pour revenir.</p>
       <div id="planJL" class="planJL"></div>
     </div>
@@ -734,7 +738,18 @@ function avatarSvg(av, nom, x, y, r, cls) {
 // Libre sur plusieurs tranches sans l'être toute la journée : la tranche la plus libre l'emporte (à égalité, la plus tôt).
 let occMode = false; const occCache = {};
 const TRANCHES = [[510, 600, "oc-b1"], [600, 780, "oc-b2"], [780, 960, "oc-o1"], [960, 1170, "oc-o2"]];
+// plage choisie (facultative) : vert = libre sur toute la plage, orange clair = très libre (≥ 50 %),
+// orange foncé = un peu libre (< 50 %), rouge = pas du tout libre
+let occPlage = null; try { occPlage = JSON.parse(localStorage.getItem("placebu_plage") || "null"); } catch {}
+function classePlage(s, heures, jour) {
+  const now = jour === auj() ? mn(data.paris_heure || "00:00") : -1, [d, f] = occPlage.map(mn);
+  let vus = 0, libres = 0;
+  heures.forEach((h, i) => { const t = mn(h); if (t < d || t >= f || t + 30 <= now) return; vus++; if (s[i] === "1") libres++; });
+  if (!vus) return "oc-x";
+  const p = libres / vus; return p === 1 ? "oc-g" : p === 0 ? "oc-r" : p >= .5 ? "oc-o1" : "oc-o2";
+}
 function classeOcc(s, heures, jour) {
+  if (occPlage) return classePlage(s, heures, jour);
   const now = jour === auj() ? mn(data.paris_heure || "00:00") : -1;
   const libre = TRANCHES.map(() => 0), vus = TRANCHES.map(() => 0); let libreAvant20 = 0, toutLibre = true;
   heures.forEach((h, i) => { const t = mn(h); if (t + 30 <= now) return; const ok = s[i] === "1";
@@ -750,8 +765,25 @@ function chargerOcc(jour) {
   const c = occCache[jour]; if (c && Date.now() - c.t < 120000) return Promise.resolve(c.d);
   return occEnCours[jour] ||= appel("occupation", {date: jour}).then(d => { occCache[jour] = {t: Date.now(), d, m: new Map(Object.entries(d.places || {}).map(([k, v]) => [norm(k), v]))}; return d; }).finally(() => { delete occEnCours[jour]; });
 }
+function rendrePlageUI() {
+  const H = Array.from({length: 25}, (_, i) => hm(510 + i * 30));
+  if (!$("plD").options.length) {
+    $("plD").innerHTML = `<option value="">Toute la journée</option>` + H.slice(0, -1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+    $("plF").innerHTML = H.slice(1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+  }
+  $("plD").value = occPlage ? occPlage[0] : ""; $("plF").hidden = !occPlage; $("plA").hidden = !occPlage;
+  if (occPlage) $("plF").value = occPlage[1];
+  $("legJ").hidden = !!occPlage; $("legP").hidden = !occPlage;
+}
+function majPlage() {
+  const d = $("plD").value; let f = $("plF").value || "20:30";
+  if (!d) occPlage = null; else { if (mn(f) <= mn(d)) f = hm(Math.min(mn(d) + 120, 1230)); occPlage = [d, f]; }
+  try { localStorage.setItem("placebu_plage", JSON.stringify(occPlage)); } catch {}
+  rendrePlageUI(); rendrePlanJour();
+}
 function basculerOcc() {
   occMode = !occMode; carte.classList.toggle("occ", occMode); $("planJ").classList.toggle("occ", occMode);
+  rendrePlageUI();
   try { navigator.vibrate?.(8); } catch {}
   rendrePlanJour();
 }
@@ -861,6 +893,7 @@ const finFrotte = e => {
   if (e.type === "pointerup" && !f.bouge) { const n = rondProche(e.clientX); if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); }
 };
 $("planDots").addEventListener("pointerup", finFrotte); $("planDots").addEventListener("pointercancel", finFrotte);
+$("plD").addEventListener("change", majPlage); $("plF").addEventListener("change", majPlage);
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
 // loupe : appui maintenu 1 s → tout le cadre du plan zoome autour du doigt ; en gardant le doigt posé,
