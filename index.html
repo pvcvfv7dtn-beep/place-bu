@@ -394,6 +394,30 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 .presT{font-variant-numeric:tabular-nums;color:#ff3b30;font-weight:700}
 .rcEtapes{margin:0;padding-left:20px;display:grid;gap:6px}
 #legJ,#legP{display:none!important}
+.tutoL{gap:0}.tuto{border-top:1px solid var(--line)}.tuto summary{padding:11px 0;font-weight:600;font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.tuto summary::after{content:"⌄";color:var(--mute);transition:transform .2s}.tuto[open] summary::after{transform:rotate(180deg)}.tuto summary::-webkit-details-marker{display:none}
+.tuto p{margin:0 0 12px;font-size:14.5px;line-height:1.5;color:var(--mute)}.tuto p b{color:var(--ink)}
+#tour{position:fixed;inset:0;z-index:9999}
+.tourSpot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px #050c18b8,0 0 0 3px #ffb21f;transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.tourBulle{position:fixed;left:14px;right:14px;max-width:460px;margin:auto;background:var(--sheet);color:var(--ink);border-radius:20px;padding:16px 16px 12px;box-shadow:0 18px 50px #0008;transition:top .35s cubic-bezier(.2,.8,.2,1)}
+.tourBulle b{font-size:18px;display:block;margin:2px 0 4px}.tourBulle p{margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--mute)}
+.tourN{font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.04em}
+.tourBtns{display:flex;gap:8px;align-items:center}.tourBtns .btn{min-height:40px;padding:0 16px}
+html.enTour,html.enTour body{overflow:hidden}
+
+.tourG{position:fixed;width:56px;height:56px;pointer-events:none;z-index:1;transition:left .35s,top .35s}
+.tourG span{display:block;font-size:44px;line-height:56px;text-align:center;filter:drop-shadow(0 4px 10px #000a)}
+.tourG::before{content:"";position:absolute;left:10px;top:4px;width:22px;height:22px;border-radius:50%;background:#ffb21f88;opacity:0}
+.g-droite span{animation:tgD 1.6s ease-in-out infinite}.g-cote span{animation:tgC 2.2s ease-in-out infinite}
+.g-haut span{animation:tgH 1.6s ease-in-out infinite}.g-bas span{animation:tgB 1.6s ease-in-out infinite}
+.g-tap span{animation:tgT 1.2s ease-in-out infinite}.g-appui span{animation:tgA 2s ease-in-out infinite}.g-appui::before{animation:tgR 2s ease-out infinite}
+@keyframes tgD{0%{transform:translateX(-90px);opacity:0}15%{opacity:1}80%{transform:translateX(90px);opacity:1}100%{transform:translateX(90px);opacity:0}}
+@keyframes tgC{0%,100%{transform:translateX(0)}25%{transform:translateX(-80px)}75%{transform:translateX(80px)}}
+@keyframes tgH{0%{transform:translateY(70px);opacity:0}15%{opacity:1}80%{transform:translateY(-70px);opacity:1}100%{transform:translateY(-70px);opacity:0}}
+@keyframes tgB{0%{transform:translateY(-70px);opacity:0}15%{opacity:1}80%{transform:translateY(70px);opacity:1}100%{transform:translateY(70px);opacity:0}}
+@keyframes tgT{0%,100%{transform:scale(1)}40%{transform:scale(.8)}}
+@keyframes tgA{0%,100%{transform:scale(1)}15%,70%{transform:scale(.82)}}
+@keyframes tgR{0%,15%{opacity:0;transform:scale(.5)}20%{opacity:1}70%{opacity:0;transform:scale(3)}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -560,6 +584,11 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
       <ul class="journal" id="journal" hidden></ul>
       <button type="button" class="row" id="oublier"><span style="color:var(--mute)">Délier cet appareil<small>Pour utiliser un autre profil ici</small></span></button>
     </div>
+    <div class="grp">Aide</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <button type="button" class="row" id="tutoR" aria-expanded="false" style="border-top:0"><span>📖 Tutoriel<small>Toutes les étapes pour bien utiliser l'app</small></span><span class="chev" id="tutoE">›</span></button>
+      <div class="sous tutoL" id="tutoZ" hidden><button type="button" class="btn" id="tourGo" style="margin:4px 0 8px">✨ Lancer la visite guidée</button><p class="aide" style="margin:0 0 4px">Ou relis chaque étape ici :</p><details class="tuto"><summary>1 · Installer l'app sur ton téléphone</summary><p>Ouvre le lien dans <b>Safari</b> (iPhone) ou Chrome (Android), puis Partager › <b>« Sur l'écran d'accueil »</b>. Ouvre ensuite toujours l'app depuis son icône : c'est indispensable pour les notifications.</p></details><details class="tuto"><summary>2 · Renseigner ton compte</summary><p>Réglages › <b>Mes informations</b> : ton e-mail <b>@u-bordeaux.fr</b>, ton prénom et ton nom (Affluences les demande), puis <b>Enregistrer</b> (un ✅ apparaît). Ajoute une photo ou un emoji : c'est lui qui s'affiche sur le plan.</p></details><details class="tuto"><summary>3 · Mode test puis mode réel</summary><p>Au début, le <b>Mode test</b> est activé : le robot fait semblant et note « Testé ». Quand tout te convient, décoche « Mode test » dans Réglages › Robot pour réserver pour de vrai. Laisse <b>Robot actif</b> allumé.</p></details><details class="tuto"><summary>4 · Programmer une place</summary><p>Mes places › <b>＋ Réserver</b> : choisis les jours sur le calendrier, l'horaire (8 h max par réservation, le robot enchaîne au-delà) et où : tes <b>favorites</b>, n'importe où, ou des places choisies sur le plan. Le robot réserve à <b>minuit, 7 jours avant</b>. Si le jour est déjà ouvert, il essaie tout de suite.</p></details><details class="tuto"><summary>5 · Shotgun du jour même</summary><p>Si c'est complet, le <b>shotgun</b> réessaie le jour même, juste après chaque heure pile et demie, quand des places se libèrent. L'onglet <b>Shotgun</b> lance un essai tout de suite, pour toi ou pour un copain.</p></details><details class="tuto"><summary>6 · Suivre tes places</summary><p>Mes places montre la <b>liste</b> ou le <b>calendrier</b> (touche à nouveau « Mes places » pour basculer). Statuts : Réservé ✓, Incomplet (il manque un morceau), À confirmer, Pas de place, Testé. Touche un créneau pour son détail, l'essayer maintenant ou le supprimer.</p></details><details class="tuto"><summary>7 · Confirmer par e-mail (une seule fois)</summary><p>Si Affluences envoie un e-mail « Confirmer », copie le lien du bouton et colle-le dans Réglages › <b>Confirmation automatique</b>. La réservation est confirmée et les suivantes le seront toutes seules pendant 30 jours.</p></details><details class="tuto"><summary>8 · Le plan de la BU</summary><p>En bas de Mes places, continue de glisser vers le bas pour ouvrir le <b>plan du jour</b> : qui est où, avec les avatars. Glisse à gauche/droite (ou touche les ronds numérotés) pour changer de jour. <b>Appui long</b> d'1 s pour zoomer. Glisse vers le bas en haut du plan pour revenir.</p></details><details class="tuto"><summary>9 · Les places libres en couleurs</summary><p>Sur le plan, <b>glisse vers le haut</b> : les places se colorent selon quand elles sont libres (vert = toute la journée, bleus = matin, oranges = après-midi, rouge = jamais). Choisis une <b>plage horaire</b> sous le plan, et touche une place pour voir ses horaires libres.</p></details><details class="tuto"><summary>10 · Valider ta présence sur place</summary><p>À la BU, glisse <b>de gauche à droite</b> dans Mes places (ou touche « 📷 Sur place ? ») : la caméra s'ouvre, scanne le QR code de ta place puis touche « Ouvrir la validation Affluences ». Une notification te le rappelle au début de chaque place, avec un compte à rebours. Sans caméra, un autre de tes appareils peut scanner : le code est proposé 15 min.</p></details><details class="tuto"><summary>11 · Raccourci « Scanner ma place »</summary><p>Réglages › Appareils et profils › <b>Raccourci</b> : copie le lien, crée un raccourci « Ouvrir les URL » dans l'app Raccourcis, puis mets-le sur le toucher du dos, le bouton Action ou le Centre de contrôle.</p></details><details class="tuto"><summary>12 · Notifications et agenda</summary><p>Réglages › <b>Notifications</b> › Activer : tu es prévenu à chaque place réservée, confirmation demandée ou rappel de présence. <b>Ajouter à mon agenda</b> donne un lien d'abonnement pour Google Agenda ou Calendrier Apple.</p></details><details class="tuto"><summary>13 · Copains et autres appareils</summary><p><b>Places favorites des copains</b> : coche qui afficher et vois leurs places sur le plan. <b>Relier un autre appareil</b> affiche un QR code à scanner depuis ton autre téléphone ou ordinateur. Le <b>thème</b> (clair, foncé, appareil) se choisit sur chaque appareil.</p></details></div>
+    </div>
   </section>
 </main>
 
@@ -621,6 +650,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 </div></div>
 
 <div id="msg" role="status"></div>
+<div id="tour" hidden><div class="tourSpot" id="tourSpot"></div><div class="tourG" id="tourG" hidden aria-hidden="true"><span>👆</span></div><div class="tourBulle" id="tourB" role="dialog" aria-live="polite"><div class="tourN" id="tourN"></div><b id="tourT"></b><p id="tourP"></p><div class="tourBtns"><button type="button" class="mini" id="tourX">Quitter</button><span style="flex:1"></span><button type="button" class="btn ghost" id="tourPrec">‹</button><button type="button" class="btn" id="tourSuiv">Suivant ›</button></div></div></div>
 <script>
 {
 // Connexion directe à ta fonction Supabase (projet place-bu). La clé donne accès à tes réservations : ne la partage pas.
@@ -1612,6 +1642,68 @@ if (CLE) etatNotif().catch(() => {});
 // ---- QR codes de liaison et profils (générés sur l'appareil, rien n'est envoyé ailleurs)
 const lienDe = (cle) => `${APP_URL}#cle=${cle}`;
 function dessinerQR(el, texte) { const q = qrcode(0, "M"); q.addData(texte); q.make(); el.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); }
+$("tutoR").addEventListener("click", () => { $("tutoZ").hidden = !$("tutoZ").hidden; $("tutoE").textContent = $("tutoZ").hidden ? "›" : "⌄"; $("tutoR").setAttribute("aria-expanded", String(!$("tutoZ").hidden)); });
+// ---- visite guidée : l'écran s'assombrit, chaque élément est mis en lumière avec une bulle d'explication
+const TOUR = [
+  {p: "acc", t: "Bienvenue 👋", c: "Petit tour de l'app en 3 minutes : d'abord la mise en place (une seule fois), puis les gestes, puis l'usage au quotidien. « Quitter » à tout moment."},
+  // --- mise en place
+  {p: "acc", t: "Mise en place 1/6 · Installer l'app", c: "Dans Safari (iPhone) ou Chrome (Android) : Partager › « Sur l'écran d'accueil ». Ouvre ensuite toujours l'app depuis son icône : c'est indispensable pour les notifications."},
+  {p: "regl", s: "#compteR", t: "Mise en place 2/6 · Ton compte", c: "Ton e-mail @u-bordeaux.fr, ton prénom et ton nom (Affluences les demande), et ta photo ou ton emoji pour le plan. Puis « Enregistrer » : un ✅ apparaît."},
+  {p: "regl", s: "#favB", t: "Mise en place 3/6 · Places favorites", c: "Choisis tes places préférées sur le plan, dans l'ordre : le robot les vise en premier. Les emojis montrent celles que les copains aiment aussi."},
+  {p: "regl", s: "#notifZ", t: "Mise en place 4/6 · Notifications", c: "Active-les : tu es prévenu à chaque place réservée et pour le rappel de présence avec son compte à rebours."},
+  {p: "regl", s: "#simulation", up: ".row", t: "Mise en place 5/6 · Mode test", c: "Au début, le robot fait semblant (« Testé »). Quand tout te convient, décoche « Mode test » pour réserver pour de vrai."},
+  {p: "regl", s: "#confR", t: "Mise en place 6/6 · Confirmation automatique", c: "Si Affluences demande une confirmation par e-mail, colle ici le lien du bouton une fois : les réservations suivantes seront confirmées toutes seules pendant 30 jours."},
+  // --- les gestes
+  {p: "acc", s: "#tAcc", g: "tap", t: "Geste · Liste ⇄ calendrier", c: "Touche à nouveau « Mes places » en bas pour passer de la liste au calendrier, et inversement."},
+  {p: "acc", s: "#pageA", g: "droite", t: "Geste · Glisser vers la droite", c: "Dans Mes places, glisse de gauche à droite : la caméra s'ouvre pour scanner le QR code de ta place et valider ta présence."},
+  {p: "acc", s: "#pageA", g: "haut", t: "Geste · Glisser vers le bas de la page", c: "Arrivé en bas de Mes places, continue de glisser : le plan de la BU s'ouvre, sur le jour sélectionné dans le calendrier."},
+  {p: "acc", plan: true, s: "#planJW", g: "cote", t: "Geste · Changer de jour", c: "Sur le plan, glisse à gauche ou à droite (ou touche les ronds numérotés) pour passer d'un jour à l'autre."},
+  {p: "acc", plan: true, s: "#planJW", g: "appui", t: "Geste · Appui long", c: "Garde le doigt appuyé 1 seconde sur le plan pour zoomer, puis déplace-toi."},
+  {p: "acc", plan: true, s: "#planJW", g: "haut", t: "Geste · Places libres en couleurs", c: "Sur le plan, glisse vers le haut : les places se colorent selon quand elles sont libres (vert = toute la journée, bleu = matin, orange = après-midi, rouge = jamais). Recommence pour revenir aux avatars."},
+  {p: "acc", plan: true, s: "#planJW", g: "bas", t: "Geste · Revenir", c: "En haut du plan, glisse vers le bas pour revenir à Mes places."},
+  // --- au quotidien
+  {p: "acc", s: "#fab", t: "Programmer une place", c: "Choisis les jours, l'horaire et où (tes favorites, n'importe où ou sur le plan). Le robot réserve à minuit, 7 jours avant, et essaie tout de suite si le jour est déjà ouvert."},
+  {p: "acc", s: "#liste .card", t: "Tes créneaux", c: "Chaque créneau a son statut : Réservé ✓, Incomplet, À confirmer, Pas de place, Testé… Touche-le pour le détail, l'essayer maintenant ou le supprimer."},
+  {p: "acc", s: "#presB", t: "Valider ta présence", c: "À la BU, touche ici (ou glisse vers la droite) pour scanner le QR code. Sans caméra, un autre de tes appareils peut scanner : le code t'est proposé 15 min."},
+  {p: "acc", s: "#tShot", t: "Shotgun", c: "Si c'est complet, le robot réessaie le jour même à chaque heure pile et demie. Ici, tu lances un essai tout de suite, pour toi ou pour un copain."},
+  {p: "regl", s: "#rcB", t: "Raccourci « Scanner ma place »", c: "Un raccourci Apple qui ouvre directement la caméra de l'app : à mettre sur le toucher du dos ou le bouton Action."},
+  {p: "regl", s: "#theme", up: ".row", t: "Thème", c: "Clair, foncé ou comme ton téléphone. C'est fini, bonnes révisions ! 📚"},
+];
+let tourI = -1;
+function tourAller(i) {
+  // étapes dont l'élément n'existe pas ou est caché : on les saute
+  while (i >= 0 && i < TOUR.length && TOUR[i].s && (() => { allerA(TOUR[i].p); const e = document.querySelector(TOUR[i].s); return !e || !e.getClientRects().length; })()) i += i >= tourI ? 1 : -1;
+  if (i < 0) i = 0;
+  if (i >= TOUR.length) return tourFin();
+  tourI = i; const st = TOUR[i];
+  if (page !== st.p) allerA(st.p);
+  for (const v of document.querySelectorAll(".voile")) if (!v.hidden) fermerFeuille(v.id);
+  voirPlan(!!st.plan);
+  $("tourG").className = "tourG" + (st.g ? " g-" + st.g : ""); $("tourG").hidden = !st.g;
+  $("tour").hidden = false; document.documentElement.classList.add("enTour");
+  $("tourN").textContent = `${i + 1} / ${TOUR.length}`; $("tourT").textContent = st.t; $("tourP").textContent = st.c;
+  $("tourPrec").hidden = i === 0; $("tourSuiv").textContent = i === TOUR.length - 1 ? "Terminer ✓" : "Suivant ›";
+  let el = st.s ? document.querySelector(st.s) : null; if (el && st.up) el = el.closest(st.up) || el;
+  if (el && !st.plan && !st.g && !el.closest("#nav") && !el.matches(".fab")) el.scrollIntoView({block: "center"});
+  setTimeout(() => tourPlacer(el, st), st.plan ? 380 : 60);
+}
+function tourPlacer(el, st = {}) {
+  const sp = $("tourSpot"), bu = $("tourB"), H = innerHeight, gz = $("tourG");
+  if (!el) { sp.style.cssText = "left:50%;top:45%;width:0;height:0"; bu.style.cssText = `top:${H * 0.32}px`; return; }
+  let r = el.getBoundingClientRect(); const m = 8;
+  // zones de geste : on borne la zone à l'écran visible
+  if (st.g && st.g !== "tap") { const t = Math.max(r.top, 70), b = Math.min(r.bottom, H * 0.55); r = {left: r.left, right: r.right, width: r.width, top: t, bottom: b, height: b - t}; }
+  sp.style.cssText = `left:${r.left - m}px;top:${r.top - m}px;width:${r.width + 2 * m}px;height:${r.height + 2 * m}px`;
+  if (st.g) { const x = r; gz.style.left = (x.left + x.width / 2 - 28) + "px"; gz.style.top = (x.top + x.height / 2 - 28) + "px"; }
+  const bh = bu.offsetHeight || 190, bas = r.bottom + m + 14, haut = r.top - m - 14 - bh;
+  bu.style.cssText = bas + bh < H - 10 ? `top:${bas}px` : `top:${Math.max(10, haut)}px`;
+}
+function tourFin() { tourI = -1; $("tour").hidden = true; voirPlan(false); document.documentElement.classList.remove("enTour"); try { localStorage.setItem("placebu_tour_vu", "1"); } catch {} }
+$("tourGo").addEventListener("click", () => { tourI = 0; tourAller(0); });
+$("tourSuiv").addEventListener("click", () => tourAller(tourI + 1));
+$("tourPrec").addEventListener("click", () => { const p = tourI; tourI = tourI + 1; tourAller(p - 1); });
+$("tourX").addEventListener("click", tourFin);
+addEventListener("resize", () => { if (tourI >= 0) tourAller(tourI); });
 // raccourci Apple : un lien qui ouvre l'app directement sur la caméra de présence (avec la clé du profil, pour Safari)
 $("rcB").addEventListener("click", () => { $("rcZ").hidden = !$("rcZ").hidden; $("rcE").textContent = $("rcZ").hidden ? "›" : "⌄"; $("rcB").setAttribute("aria-expanded", String(!$("rcZ").hidden)); });
 $("rcC").addEventListener("click", async () => {
