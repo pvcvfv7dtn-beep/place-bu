@@ -335,6 +335,19 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .avPlus{position:relative;display:grid;place-items:center;border:1.5px dashed light-dark(#b9c6d6,#3a5578);background:transparent;color:var(--mute);font-size:24px;font-weight:300;overflow:hidden;cursor:pointer}
 .avPlus input{position:absolute;inset:0;opacity:0;border:0;padding:0;margin:0;width:100%;height:100%;font-size:16px;caret-color:transparent;background:transparent}
 .avPlus:focus-within{border-color:var(--sky);color:var(--sky)}
+#planJW{-webkit-touch-callout:none}
+.loupe{position:fixed;z-index:40;pointer-events:none;border-radius:26px;overflow:hidden;background:var(--room);
+  opacity:0;transform:scale(.6);transform-origin:50% 100%;transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1.25);
+  box-shadow:0 18px 40px #0f1f3640,0 2px 8px #0f1f3626,inset 0 0 0 .5px #ffffffaa}
+.loupe.vu{opacity:1;transform:none}
+.loupe>svg{position:absolute;left:0;top:0;max-width:none}
+/* « liquid glass » : bord épais translucide qui floute et sature ce qu'il recouvre, reflets clairs en haut, ombre en bas */
+.loupe::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:7px;
+  background:linear-gradient(160deg,#ffffffcc 0%,#ffffff33 30%,#ffffff10 55%,#ffffff40 80%,#ffffffaa 100%);
+  -webkit-backdrop-filter:blur(5px) saturate(190%) brightness(1.08);backdrop-filter:blur(5px) saturate(190%) brightness(1.08);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  box-shadow:inset 0 1.5px 1px #ffffffee,inset 0 -1.5px 2px #0f1f3633}
+.loupe::before{content:"";position:absolute;inset:7px;border-radius:20px;z-index:1;box-shadow:inset 0 0 14px #0f1f361f,inset 0 0 0 .5px #0f1f3622}
 </style>
 </head>
 <body>
@@ -755,7 +768,7 @@ addEventListener("touchstart", e => {
   g0 = {x: e.touches[0].clientX, y: e.touches[0].clientY, bas: !surPlan && basDePage(), haut: surPlan && hautDuPlan()};
 }, {passive: true});
 addEventListener("touchmove", e => {
-  if (!g0) return;
+  if (!g0 || loupe) return;
   const dy = g0.y - e.touches[0].clientY, dx = g0.x - e.touches[0].clientX;
   if (Math.abs(dx) > Math.abs(dy)) return;
   if (Math.abs(dy) < 8) return; // un appui qui bouge à peine reste un appui (sinon iOS annule le clic)
@@ -799,17 +812,48 @@ $("planDots").addEventListener("pointerup", finFrotte); $("planDots").addEventLi
 $("planDots").addEventListener("click", e => { if (Date.now() - (finFrotte.der || 0) < 300) return; const b = e.target.closest("[data-dec]"); if (!b) return; const n = +b.dataset.dec; if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); });
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
+// loupe : appui maintenu 1 s sur le plan → zoom autour du doigt dans un rectangle (1/3 largeur × 1/3 hauteur), bord « liquid glass »
+const LOUPE_Z = 2.6;
+let loupe = null;
+function ouvrirLoupe(x, y) {
+  const svg = $("planL"), r = svg.getBoundingClientRect();
+  const el = document.createElement("div"); el.className = "loupe"; el.setAttribute("aria-hidden", "true");
+  const c = svg.cloneNode(true); c.removeAttribute("id"); c.style.width = r.width * LOUPE_Z + "px"; c.style.height = r.height * LOUPE_Z + "px";
+  el.appendChild(c); document.body.appendChild(el);
+  loupe = {el, c}; g0 = null; placerLoupe(x, y);
+  requestAnimationFrame(() => el.classList.add("vu"));
+  try { navigator.vibrate?.(10); } catch {}
+}
+function placerLoupe(x, y) {
+  if (!loupe) return;
+  const W = Math.round(innerWidth / 3), H = Math.round(innerHeight / 3), r = $("planL").getBoundingClientRect();
+  let L = Math.min(Math.max(8, x - W / 2), innerWidth - W - 8), T = y - H - 28;
+  if (T < 8) T = Math.min(y + 28, innerHeight - H - 8);
+  Object.assign(loupe.el.style, {width: W + "px", height: H + "px", left: L + "px", top: T + "px"});
+  loupe.c.style.transform = `translate(${W / 2 - (x - r.left) * LOUPE_Z}px, ${H / 2 - (y - r.top) * LOUPE_Z}px)`;
+}
+function fermerLoupe() { if (!loupe) return; const el = loupe.el; loupe = null; el.classList.remove("vu"); setTimeout(() => el.remove(), 180); }
+carte.addEventListener("touchmove", e => { if (loupe && e.cancelable) e.preventDefault(); }, {passive: false}); // pas de défilement pendant la loupe
+carte.addEventListener("contextmenu", e => e.preventDefault());
+
 let cg = null;
-carte.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button) return; cg = {x: e.clientX, y: e.clientY, id: e.pointerId, h: null}; });
+carte.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button) return;
+  cg = {x: e.clientX, y: e.clientY, id: e.pointerId, h: null, lx: e.clientX, ly: e.clientY};
+  const moi = cg; cg.t = setTimeout(() => { if (cg !== moi || cg.h !== null) return; cg.h = "loupe"; try { carte.setPointerCapture(moi.id); } catch {} ouvrirLoupe(moi.lx, moi.ly); }, 1000);
+});
 carte.addEventListener("pointermove", e => {
   if (!cg || e.pointerId !== cg.id) return;
+  cg.lx = e.clientX; cg.ly = e.clientY;
+  if (cg.h === "loupe") { placerLoupe(e.clientX, e.clientY); return; }
   const dx = e.clientX - cg.x, dy = e.clientY - cg.y;
-  if (cg.h === null && Math.hypot(dx, dy) > 8) { cg.h = Math.abs(dx) > Math.abs(dy); if (cg.h) carte.setPointerCapture(e.pointerId); else { cg = null; return; } }
-  if (cg.h) { const bout = (dx > 0 && planDec <= 0) || (dx < 0 && planDec >= PLAN_MAX) ? .3 : 1; carte.style.transform = `translateX(${dx * bout}px) rotate(${dx * bout / 22}deg)`; }
+  if (cg.h === null && Math.hypot(dx, dy) > 8) { clearTimeout(cg.t); cg.h = Math.abs(dx) > Math.abs(dy); if (cg.h) carte.setPointerCapture(e.pointerId); else { cg = null; return; } }
+  if (cg.h === true) { const bout = (dx > 0 && planDec <= 0) || (dx < 0 && planDec >= PLAN_MAX) ? .3 : 1; carte.style.transform = `translateX(${dx * bout}px) rotate(${dx * bout / 22}deg)`; }
 });
 const finCarte = e => {
-  if (!cg || e.pointerId !== cg.id) return; const dx = e.clientX - cg.x, h = cg.h; cg = null;
-  if (!h) return;
+  if (!cg || e.pointerId !== cg.id) return; clearTimeout(cg.t); const dx = e.clientX - cg.x, h = cg.h; cg = null;
+  if (h === "loupe") { fermerLoupe(); return; }
+  if (h !== true) return;
   if (Math.abs(dx) > 70) changerJour(dx < 0 ? 1 : -1);
   else { carte.animate([{transform: carte.style.transform}, {transform: "none"}], {duration: 200, easing: "ease-out"}); carte.style.transform = ""; }
 };
