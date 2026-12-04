@@ -207,13 +207,13 @@ button,.tab,.chip,.j{-webkit-user-select:none;user-select:none;touch-action:mani
     <!-- Onglet Shotgun : aujourd'hui -->
     <section class="sheet vShot" hidden aria-live="polite">
       <div class="dayh"><h2 id="shotT">Aujourd'hui</h2></div>
-      <p class="sub">Le robot réessaie toutes les 5 secondes pendant les 3 minutes qui suivent chaque heure pile et demie, car Affluences affiche parfois les places libérées avec retard. Il prend le morceau libre le plus long (1 h minimum), puis enchaîne jusqu'à couvrir toute ta plage.</p>
+      <p class="sub" id="shotInfo">Le robot réessaie toutes les 5 secondes juste après chaque heure pile et demie, car Affluences affiche parfois les places libérées avec retard. Il prend le morceau libre le plus long (1 h minimum), puis enchaîne jusqu'à couvrir toute ta plage.</p>
       <ul class="slots" id="shotList"></ul>
     </section>
     <details class="sheet" id="regl">
       <summary>Réglages</summary>
       <form class="form" id="reglages">
-        <label>E-mail utilisé sur Affluences<input type="email" id="email" autocomplete="email"></label>
+        <label>E-mail universitaire (@u-bordeaux.fr)<input type="email" id="email" autocomplete="email" placeholder="prenom.nom@etu.u-bordeaux.fr"></label>
         <div class="two"><label>Prénom<input type="text" id="prenom" autocomplete="given-name"></label><label>Nom<input type="text" id="nom" autocomplete="family-name"></label></div>
         <label>Places de secours pour tous les créneaux<input type="text" id="defaut" placeholder="ex. 13, 17"></label>
         <div class="ligne"><span>Mode simulation<br><small style="color:var(--mute)">Vérifie tout sans rien réserver</small></span><button type="button" class="sw light" id="simulation" role="switch" aria-checked="true" aria-label="Mode simulation"></button></div>
@@ -301,8 +301,8 @@ $("debut").value = "09:00"; $("fin").value = "13:00";
 $("presets").innerHTML = PRESETS.map(([n,a,b]) => `<button type="button" class="chip" data-a="${a}" data-b="${b}">${n} <small>${hh(a)}–${hh(b)}</small></button>`).join("");
 function majHoraire() {
   const a = $("debut").value, b = $("fin").value, d = mn(b) - mn(a);
-  const max = onglet === "shot" ? 720 : 420;
-  $("duree").textContent = d <= 0 ? "La fin doit être après le début" : d > max ? "7 h maximum par créneau" : `soit ${Math.floor(d/60) ? Math.floor(d/60) + " h" : ""}${d%60 ? " 30" + (d < 60 ? " min" : "") : ""}`;
+  const max = 720;
+  $("duree").textContent = d <= 0 ? "La fin doit être après le début" : d > max ? "12 h maximum" : `soit ${Math.floor(d/60) ? Math.floor(d/60) + " h" : ""}${d%60 ? " 30" + (d < 60 ? " min" : "") : ""}${d > 480 ? ` · ${Math.ceil(d/480)} réservations enchaînées (8 h max chacune)` : ""}`;
   $("duree").style.color = d <= 0 || d > max ? "var(--ko)" : "";
   for (const c of $("presets").children) c.setAttribute("aria-pressed", String(c.dataset.a === a && c.dataset.b === b));
 }
@@ -400,6 +400,12 @@ function rendre() {
   const cr = data.creneaux.filter(c => c.jour === sel);
   $("slots").innerHTML = cr.length ? cr.map(c => carteCreneau(c, actPlan)).join("") : `<li class="vide">Rien de prévu ce jour-là.<br>Compose ton créneau à droite.</li>`;
   // shotgun aujourd'hui
+  const ap = data.apprentissage;
+  if (ap) { const mmss = (x) => x >= 60 ? `${Math.floor(x/60)} min${x%60 ? " " + String(x%60).padStart(2,"0") + " s" : ""}` : `${x} s`;
+    $("shotInfo").textContent = `Le robot réessaie toutes les 5 secondes pendant ${mmss(ap.fenetre_s)} après chaque heure pile et demie. ` +
+      (ap.nb_obs >= 20 ? `Durée apprise sur ${ap.nb_obs} libérations observées (la plupart arrivent en ${mmss(ap.mediane_s)}, 95 % avant ${mmss(ap.p95_s)}).`
+                       : `Il note chaque place libérée pour ajuster cette durée tout seul (${ap.nb_obs}/20 observations pour commencer à apprendre).`) +
+      " Il prend le morceau libre le plus long (1 h minimum), puis enchaîne jusqu'à couvrir toute ta plage."; }
   $("shotT").textContent = `Aujourd'hui, ${joli(auj, {weekday:"long", day:"numeric", month:"long"})} · ${hh(data.paris_heure || "")}`;
   const actShot = (c) => `<button type="button" class="mini on" data-go="${esc(c.jour)}">Essayer maintenant</button><button type="button" class="mini" data-suppr="${esc(c.id)}">${c.statut === "reserve" ? "Retirer" : "Arrêter"}</button>`;
   const crs = data.creneaux.filter(c => c.jour === auj);
@@ -464,7 +470,6 @@ $("ajout").addEventListener("submit", (e) => {
   if (!data) return toast("Pas encore connecté.");
   const a = $("debut").value, b = $("fin").value, d = mn(b) - mn(a), shot = onglet === "shot";
   if (d <= 0) return toast("La fin doit être après le début.");
-  if (!shot && d > 420) return toast("7 h maximum par créneau : fais-en deux.");
   if (shot && d < 60) return toast("Il faut au moins 1 h.");
   if (!choix.length && !(data.reglages.places_defaut || []).length && !sw($("oToute"))) return toast("Choisis au moins une place sur le plan.");
   let pl; try { pl = ids(choix); } catch (err) { return toast(err.message); }
@@ -493,7 +498,7 @@ $("robot").addEventListener("click", async () => {
 async function enregistrerReglages(silencieux = false) {
   if (!data?.reglages) return false;
   const email = $("email").value.trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("Cette adresse e-mail n'a pas l'air valide."); return false; }
+  if (email && !/^[^\s@]+@([a-z0-9-]+\.)*u-bordeaux\.fr$/i.test(email)) { toast("La BU n'accepte que ton adresse @u-bordeaux.fr (ex. prenom.nom@etu.u-bordeaux.fr)."); return false; }
   let def; try { def = ids($("defaut").value.split(/[,;\s]+/).filter(Boolean)); } catch (err) { toast(err.message); return false; }
   const p = {email, prenom: $("prenom").value, nom: $("nom").value, actif: data.reglages.actif, simulation: sw($("simulation")), places_defaut: def};
   if (p.actif && !email) { toast("Renseigne ton e-mail."); return false; }
