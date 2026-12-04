@@ -45,7 +45,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:man
 .pill{border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .p-on{background:#1f9d5533;color:#7be3a6}.p-off{background:#ffffff1f;color:#d4deea}.p-test{background:#ff7a1a33;color:#ffb27a}
 /* pages */
-main{padding-top:14px;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+main.wrap{padding-top:14px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .page{display:grid;gap:12px}
 .card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 18px light-dark(#0f1f360d,#0005)}
 .alerte{display:grid;gap:4px;border-radius:18px;padding:14px 16px;border:1px solid}
@@ -208,27 +208,21 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 
 .tab.tShot{color:var(--acc)}.tab.tShot[aria-selected=true]{color:#fff;background:linear-gradient(135deg,#ff7a1a,#e8331c)}
 .grpS{display:block;text-transform:none;letter-spacing:0;font-weight:400;margin-top:2px}
-.shHero{border-radius:22px;padding:16px;color:#fff;background:radial-gradient(120% 90% at 100% 0,#ff9a3d 0,#e8331c 55%,#8f1410 100%);box-shadow:0 10px 30px -12px #e8331c99;display:grid;gap:12px}
-.shTop{display:flex;justify-content:space-between;align-items:center;font-weight:600}
-.shLive{display:flex;align-items:center;gap:7px;text-transform:uppercase;font-size:12.5px;letter-spacing:.08em}
-.shLive i{width:9px;height:9px;border-radius:50%;background:#fff;animation:shPulse 1.2s infinite}
-.shClock{font:700 22px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
-.shCd{display:grid;gap:2px}.shCd small{opacity:.85;font-size:13px}
-.shCd b{font:800 34px/1.05 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.shHero.chaud .shCd b{animation:shBlink 1s steps(2) infinite}
-.shGo{border:0;border-radius:18px;min-height:92px;background:#fff;color:#c4260f;display:grid;place-content:center;gap:4px;box-shadow:0 6px 0 #00000033;transition:transform .08s}
-.shGo:active{transform:translateY(3px);box-shadow:0 3px 0 #00000033}
-.shGo:disabled{opacity:.6}
-.shGoT{font:800 24px/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.shGoS{font-weight:600;font-size:15px;color:#7a1a0c}
+.shZone{display:grid;place-items:center;padding:18px 0 6px}
+.shGo{width:min(64vw,240px);aspect-ratio:1;border-radius:50%;border:0;color:#fff;display:grid;place-content:center;gap:6px;
+  background:radial-gradient(circle at 35% 28%,#ff6a55 0,#e2231a 45%,#9e0f0a 100%);
+  box-shadow:0 10px 0 #6e0906,0 18px 34px -8px #e2231a99,inset 0 -8px 16px #0000002e,inset 0 6px 12px #ffffff40;transition:transform .08s,box-shadow .08s}
+.shGo:active{transform:translateY(8px);box-shadow:0 2px 0 #6e0906,0 6px 14px -6px #e2231a99,inset 0 -6px 14px #0000002e}
+.shGo:disabled{filter:grayscale(.7);opacity:.6}
+.shGoT{font:900 30px/1 Inter,sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 #0000003a}
+.shGoS{font-weight:600;font-size:14px;opacity:.95}
 .shGo.envoi{animation:shPulseB .8s infinite}
-.shNote{margin:0;font-size:13px;opacity:.9}
-.shWarn{margin-top:10px;border-radius:14px;padding:10px 12px;background:var(--warnbg);color:var(--warn);font-size:14px}
+.shWarn{text-align:center;border-radius:14px;padding:10px 12px;background:var(--warnbg);color:var(--warn);font-size:14px}
 .shFerm{font-size:13px;color:var(--mute)}
 @keyframes shPulse{50%{opacity:.25}}
 @keyframes shBlink{50%{opacity:.55}}
 @keyframes shPulseB{50%{transform:scale(.97)}}
-@media (prefers-reduced-motion:reduce){.shLive i,.shHero.chaud .shCd b,.shGo.envoi{animation:none}}
+@media (prefers-reduced-motion:reduce){.shGo.envoi{animation:none}}
 </style>
 </head>
 <body>
@@ -311,11 +305,8 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
   </section>
   <!-- Shotgun du jour même -->
   <section class="page" id="pShot" hidden>
-    <div class="shHero">
-      <div class="shTop"><span class="shLive"><i></i>Aujourd'hui</span><span class="shClock" id="shClock">--:--</span></div>
-      <div class="shCd"><small id="shCdT">Prochaine libération de places</small><b id="shCd">--:--</b></div>
-      <button type="button" class="shGo" id="shGo"><span class="shGoT">🔥 Shotgun maintenant</span><span class="shGoS" id="shGoS"></span></button>
-      <p class="shNote" id="shNote"></p>
+    <div class="shZone">
+      <button type="button" class="shGo" id="shGo" aria-label="Shotgun maintenant"><span class="shGoT">SHOTGUN</span><span class="shGoS" id="shGoS"></span></button>
     </div>
     <div class="shWarn" id="shWarn" hidden></div>
 
@@ -841,14 +832,8 @@ const debutShot = () => { const p = heureParis(); return hm(Math.floor((p.h * 60
 const duree = (n) => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}` : `${n} min`;
 function tickShot() {
   if (page !== "shot" || !data) return;
-  const p = heureParis(), sec = (p.m % 30) * 60 + p.s, reste = 1800 - sec;
-  $("shClock").textContent = `${String(p.h).padStart(2, "0")}:${String(p.m).padStart(2, "0")}:${String(p.s).padStart(2, "0")}`;
-  const enCours = sec < 600;
-  $("shCdT").textContent = enCours ? "Libération des places en cours" : "Prochaine libération de places";
-  $("shCd").textContent = enCours ? "MAINTENANT" : `dans ${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, "0")}`;
-  document.querySelector(".shHero").classList.toggle("chaud", enCours);
   const a = debutShot(), n = mn(FERM) - mn(a);
-  $("shGoS").textContent = n >= 60 ? `${hh(a)} → ${hh(FERM)} · ${duree(n)}` : "BU bientôt fermée";
+  $("shGoS").textContent = shEnvoi ? "Envoi…" : n >= 60 ? `${hh(a)} → ${hh(FERM)} · ${duree(n)}` : "BU bientôt fermée";
   $("shGo").disabled = shEnvoi || n < 60;
 }
 function rendreShot() {
@@ -862,7 +847,6 @@ function rendreShot() {
   if (r.simulation) w.push("Mode test : le robot fait semblant, rien ne sera réservé pour de vrai.");
   if (ferie(A)) w.push(`Jour férié (${ferie(A)}) : la BU est en principe fermée.`);
   $("shWarn").hidden = !w.length; $("shWarn").innerHTML = w.map(esc).join("<br>");
-  $("shNote").textContent = `N'importe quelle place, tes favorites d'abord. Si rien n'est libre, le robot réessaie à chaque :00 et :30 jusqu'à la fermeture.`;
   const cr = data.creneaux.filter(c => c.jour === A).sort((x, y) => x.debut.localeCompare(y.debut));
   $("shAuj").innerHTML = cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>` : `<div class="vide"><b>Rien pour aujourd'hui</b>Lance un shotgun ci-dessus.</div>`;
   tickShot();
