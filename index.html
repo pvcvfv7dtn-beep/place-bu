@@ -361,6 +361,14 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .oc.oc-o1{background:#ffe2c2;border-color:#fb923c}.oc.oc-o2{background:#fdb47a;border-color:#c2410c}.oc.oc-r{background:#f7a8a8;border-color:#d12a2a}
 .plage{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--mute)}
 .plage select{min-height:36px;padding:4px 10px;border-radius:10px;font-size:15px;width:auto}
+.occDet{padding:12px 14px;display:grid;gap:8px}
+.occDT{display:flex;justify-content:space-between;align-items:center}.occDT b{font:700 18px Outfit,Inter,sans-serif}
+.occDT .ico{border:0;background:none;color:var(--mute);font-size:16px;width:32px;height:32px}
+.occDL{margin:0;font-size:15px}
+.occBar{display:flex;gap:2px;height:14px}.occBar i{flex:1;border-radius:3px}
+.occBar .li{background:#34b35a}.occBar .pr{background:#e5787d}.occBar .pa{background:light-dark(#dfe5ec,#22324a)}
+.occAx{position:relative;height:14px;font-size:11.5px;color:var(--mute);margin-top:-4px}.occAx span{position:absolute;top:0;white-space:nowrap}
+.planLive .sv.sel{stroke:var(--ink);stroke-width:4}
 </style>
 </head>
 <body>
@@ -400,11 +408,12 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
       <div class="planJPile"><div class="planJW planFond" aria-hidden="true"></div><div class="planJW" id="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div></div>
       <div class="planDots" id="planDots" role="group" aria-label="Choisir le jour"></div>
       <p class="occMsg" id="occMsg" role="status"></p>
+      <div class="occDet card" id="occDet" hidden aria-live="polite"></div>
       <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
       <div class="occLeg"><div class="plage"><span>Plage</span><select id="plD" aria-label="Début de la plage"></select><span id="plA" hidden>→</span><select id="plF" hidden aria-label="Fin de la plage"></select></div>
       <div class="leg2" id="legJ"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
       <div class="leg2" id="legP" hidden><span><i class="oc oc-g"></i>Libre sur toute la plage</span><span><i class="oc oc-o1"></i>Très libre</span><span><i class="oc oc-o2"></i>Un peu libre</span><span><i class="oc oc-r"></i>Pas libre</span></div></div>
-      <p class="aide occAide">Glisse vers le haut ou le bas sur le plan pour afficher les places libres, et pareil pour revenir.</p>
+      <p class="aide occAide">Glisse vers le haut ou le bas sur le plan pour afficher les places libres (touche ensuite une place pour son détail), et pareil pour revenir.</p>
       <div id="planJL" class="planJL"></div>
     </div>
   </section>
@@ -781,8 +790,27 @@ function majPlage() {
   try { localStorage.setItem("placebu_plage", JSON.stringify(occPlage)); } catch {}
   rendrePlageUI(); rendrePlanJour();
 }
+// détail d'une place touchée en mode disponibilités : ses moments libres de la journée
+let occSel = null;
+function rendreOccDet(A) {
+  const z = $("occDet"), o = occMode && occSel ? occCache[A] : null;
+  if (!o?.d?.ouvert) { z.hidden = true; z.innerHTML = ""; return; }
+  const s = o.m.get(occSel), H = o.d.heures, now = A === auj() ? mn(data.paris_heure || "00:00") : -1;
+  if (!s) { z.hidden = false; z.innerHTML = `<b>Place ${esc(occSel)}</b><p class="aide">Place non réservable ce jour-là.</p>`; return; }
+  const pl = []; let deb = null;
+  H.forEach((h, i) => { const t = mn(h), ok = s[i] === "1" && t + 30 > now;
+    if (ok && deb === null) deb = t; if (!ok && deb !== null) { pl.push([deb, t]); deb = null; } });
+  if (deb !== null) pl.push([deb, mn(H[H.length - 1]) + 30]);
+  const t0 = mn(H[0]), t1 = mn(H[H.length - 1]) + 30, pc = (t) => ((t - t0) / (t1 - t0) * 100).toFixed(2);
+  z.hidden = false;
+  z.innerHTML = `<div class="occDT"><b>Place ${esc(occSel)}</b><button type="button" class="ico" id="occDX" aria-label="Fermer">✕</button></div>`
+    + `<p class="occDL">${pl.length ? "Libre " + pl.map(([x, y]) => `${hh(hm(x))}–${hh(hm(y))}`).join(", ") : "Pas libre de la journée"}</p>`
+    + `<div class="occBar">${H.map((h, i) => { const t = mn(h); return `<i class="${t + 30 <= now ? "pa" : s[i] === "1" ? "li" : "pr"}" title="${hh(h)}"></i>`; }).join("")}</div>`
+    + `<div class="occAx">${[t0, 720, 960, t1].map((t, k) => `<span style="left:${pc(t)}%;transform:translateX(${k === 0 ? 0 : k === 3 ? -100 : -50}%)">${hh(hm(t))}</span>`).join("")}</div>`;
+  $("occDX").onclick = () => { occSel = null; rendrePlanJour(); };
+}
 function basculerOcc() {
-  occMode = !occMode; carte.classList.toggle("occ", occMode); $("planJ").classList.toggle("occ", occMode);
+  occMode = !occMode; if (!occMode) occSel = null; carte.classList.toggle("occ", occMode); $("planJ").classList.toggle("occ", occMode);
   rendrePlageUI();
   try { navigator.vibrate?.(8); } catch {}
   rendrePlanJour();
@@ -808,14 +836,14 @@ function rendrePlanJour() {
   const occ = occMode ? occCache[A]?.d : null, occCl = (num) => { if (!occ?.ouvert) return ""; const s = occCache[A].m.get(String(num)); return s ? " " + classeOcc(s, occ.heures, A) : " oc-x"; };
   if (occMode && (!occCache[A] || Date.now() - occCache[A].t > 120000)) chargerOcc(A).then(() => { if (occMode && plus(auj(), planDec) === A) rendrePlanJour(); }).catch(e => toast("Oups : " + e.message));
   $("occMsg").textContent = !occMode ? "" : !occCache[A] ? "Chargement des disponibilités…" : occ.ouvert ? "" : "Affluences n'a pas encore ouvert ce jour : disponibilités inconnues.";
-  const seats = SIEGES.map(st => `<rect class="sv${occCl(st.num)}" x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text class="svn" x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>`).join("");
+  const seats = SIEGES.map(st => `<rect data-n="${st.num}" class="sv${occCl(st.num)}${occSel === String(st.num) ? " sel" : ""}" x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text class="svn" x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>`).join("");
   const pris = new Set(), pions = [];
   for (const g of vis) {
     const num = nomCourt(g.place), st = SIEGES.find(s => String(s.num) === num); if (!st) continue;
     const k = num + (mn(g.debut) <= now ? "a" : "b"); if (pris.has(num) && tard(g)) continue; pris.add(num);
     pions.push(avatarSvg(g.av, g.nom, st.x + st.w / 2, st.y + 17, 24, `${tard(g) ? "plus" : ""}${g.moi ? " moi" : ""}`));
   }
-  calePage();
+  calePage(); rendreOccDet(A);
   $("planL").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text>${tables}${seats}${pions.join("")}`;
   $("planJL").innerHTML = vis.length ? `<div class="ioG">${vis.map(g => `<div class="ioR planP${tard(g) ? " plus" : ""}">${avatarHtml(g.av, g.nom, g.moi ? "moi" : "")}<span style="flex:1">${esc(g.moi ? `${g.nom} (toi)` : g.nom)}<small>place ${esc(nomCourt(g.place))} · ${hh(g.debut)}–${hh(g.fin)}${tard(g) ? " · arrive plus tard" : ""}</small></span></div>`).join("")}</div>`
     : `<div class="ioF" style="text-align:center">${planDec ? `Aucune réservation ${planDec === 1 ? "demain" : "le " + joli(A, {day: "numeric", month: "long"})}.` : "Aucune réservation en cours ou à venir aujourd'hui."}</div>`;
@@ -943,6 +971,11 @@ const finCarte = e => {
   if (h === "loupe") { fermerLoupe(); return; }
   if (h === "v") { carte.animate([{transform: carte.style.transform}, {transform: "none"}], {duration: 180, easing: "ease-out"}); carte.style.transform = "";
     if (e.type === "pointerup" && Math.abs(e.clientY - cgY) > 40) basculerOcc(); return; }
+  if (h === null && e.type === "pointerup" && occMode) {
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-n]") || [...document.querySelectorAll("#planL [data-n]")].find(r => { const b = r.getBoundingClientRect(); return e.clientX >= b.left - 4 && e.clientX <= b.right + 4 && e.clientY >= b.top - 4 && e.clientY <= b.bottom + 4; });
+    if (el) { occSel = el.dataset.n; rendrePlanJour(); try { navigator.vibrate?.(5); } catch {} setTimeout(() => $("occDet").scrollIntoView({behavior: "smooth", block: "nearest"}), 50); }
+    return;
+  }
   if (h !== true) return;
   if (Math.abs(dx) > 70) changerJour(dx < 0 ? 1 : -1);
   else { carte.animate([{transform: carte.style.transform}, {transform: "none"}], {duration: 200, easing: "ease-out"}); carte.style.transform = ""; }
@@ -1272,7 +1305,11 @@ $("agN").onclick = async () => { if (!confirm("Créer un nouveau lien ? Les agen
 $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
 function allerA(p) { voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0}); }
-$("tAcc").addEventListener("click", () => allerA("acc"));
+// réappuyer sur « Mes places » quand on y est déjà : bascule Liste ⇄ Calendrier (si le plan est ouvert, on le ferme d'abord)
+$("tAcc").addEventListener("click", () => {
+  if (page === "acc" && !surPlan) { vueAcc = vueAcc === "liste" ? "cal" : "liste"; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); scrollTo({top: 0, behavior: "smooth"}); return; }
+  allerA("acc");
+});
 // barre du bas : on réagit dès que le doigt se lève (iOS avale parfois le « click » juste après un glissement ou pendant l'inertie)
 let navT = null;
 $("nav").addEventListener("touchstart", e => { const t = e.changedTouches[0]; navT = {x: t.clientX, y: t.clientY, b: e.target.closest("button")}; }, {passive: true});
