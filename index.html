@@ -314,6 +314,8 @@ html:has(#pAccueil:not([hidden])) main.wrap{padding-bottom:calc(76px + env(safe-
 .pageA>.versPlan{min-height:58px}
 .pageA>.versPlan{margin-top:auto}
 html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
+.sauveL{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px}
+.sauveI{font-size:13px;vertical-align:1px}.sauveI.modif{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -399,14 +401,14 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
   <section class="page" id="pRegl" hidden>
     <div class="grp">Mon compte</div>
     <div class="card" style="padding-top:4px;padding-bottom:4px">
-      <button type="button" class="row" id="compteR" aria-expanded="false"><span>Mes informations<small id="compteS"></small></span><span class="chev" id="compteE">›</span></button>
+      <button type="button" class="row" id="compteR" aria-expanded="false"><span>Mes informations <span class="sauveI" id="sauveI" aria-hidden="true"></span><small id="compteS"></small></span><span class="chev" id="compteE">›</span></button>
       <div class="sous" id="compteD" hidden>
         <label>E-mail universitaire (@u-bordeaux.fr)<input type="email" id="email" autocomplete="email" placeholder="prenom.nom@etu.u-bordeaux.fr"></label>
         <div class="two"><label>Prénom<input type="text" id="prenom" autocomplete="given-name"></label><label>Nom<input type="text" id="nom" autocomplete="family-name"></label></div>
         <div class="avZ"><span class="av avGrand" id="avM"></span><div style="display:grid;gap:6px;flex:1"><b style="font-size:15px">Photo de profil</b>
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost" id="avE" style="min-height:36px">Emoji</button><label class="btn ghost" style="min-height:36px;display:inline-flex;align-items:center">Photo<input type="file" id="avF" accept="image/*" hidden></label><button type="button" class="btn ghost" id="avX" style="min-height:36px">Retirer</button></div></div></div>
         <div class="avGrille" id="avG" hidden></div>
-        <div class="sauve" id="sauve" aria-live="polite"></div>
+        <div class="sauveL"><div class="sauve" id="sauve" aria-live="polite"></div><button type="button" class="btn" id="sauveB" hidden style="min-height:38px">Enregistrer</button></div>
       </div>
       <button type="button" class="row" id="favB"><span>Places favorites<small id="favS">Aucune</small></span><span class="chev">›</span></button>
     </div>
@@ -440,6 +442,9 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
     <div class="card" style="padding-top:4px;padding-bottom:4px">
       <button type="button" class="row" id="qrB"><span>Relier un autre appareil<small>QR code à scanner depuis l'autre téléphone</small></span><span class="chev">›</span></button>
       <div class="sous" id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div><div id="qrI" class="qr"></div></div><p class="aide">Sur l'iPhone : la 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
+      <button type="button" class="row" id="scan2B"><span>Scanner un QR code<small>Pour passer ce téléphone sur un autre profil</small></span><span class="chev">📷</span></button>
+      <div class="sous" id="scan2Z" hidden><div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="scan2V" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:18%;border:3px solid var(--sky);border-radius:18px;box-shadow:0 0 0 999px #0007"></div></div></div>
+      <p id="scan2S" class="aide" role="status" style="margin:0 0 6px"></p>
       <div id="prof" hidden>
         <button type="button" class="row" id="profR"><span>Profils<small id="profS"></small></span><span class="chev">›</span></button>
         <div class="sous" id="profD" hidden>
@@ -992,6 +997,7 @@ function rendreReglages() {
   $("compteS").textContent = r.email ? [r.email, [r.prenom, r.nom].filter(Boolean).join(" ")].filter(Boolean).join(" · ") : "E-mail pas encore renseigné";
   if (!r.email && !compteVu) { $("compteD").hidden = false; compteVu = true; }
   $("compteE").textContent = $("compteD").hidden ? "›" : "⌄"; $("compteR").setAttribute("aria-expanded", String(!$("compteD").hidden));
+  majSauve();
   const fav = (r.places_defaut || []).map(numDe);
   $("favS").textContent = fav.length ? `${fav.join(", ")} · utilisées quand tu choisis « Mes favorites »` : "Aucune · choisis-les une fois sur le plan";
   setSw($("robot"), r.actif); setSw($("simulation"), r.simulation);
@@ -1012,12 +1018,24 @@ async function enregistrerReglages(extra = {}, message = "") {
   if (extra.actif && !p.email) { toast("Renseigne d'abord ton e-mail."); return false; }
   $("sauve").textContent = "Enregistrement…";
   try { await appel("regler", {p}); } catch (err) { $("sauve").textContent = ""; toast("Oups : " + err.message); return false; }
-  saisie = false; $("sauve").textContent = "Enregistré ✓";
+  saisie = false; $("sauve").textContent = "✅ Enregistré";
   if (message) toast(message);
   await charger().catch(() => {});
   return true;
 }
-for (const id of ["email", "prenom", "nom"]) { $(id).addEventListener("input", () => { saisie = true; $("sauve").textContent = ""; }); $(id).addEventListener("change", () => enregistrerReglages()); }
+// état « enregistré » de Mes informations : ✅ quand les champs correspondent à ce qui est sur le serveur
+function majSauve() {
+  const r = data?.reglages; if (!r) return;
+  const pareil = $("email").value.trim() === (r.email || "") && $("prenom").value === (r.prenom || "") && $("nom").value === (r.nom || "");
+  const ok = pareil && !!r.email;
+  $("sauveB").hidden = pareil; $("sauveI").textContent = ok ? "✅" : pareil ? "" : "●";
+  $("sauveI").title = ok ? "Enregistré" : pareil ? "" : "Pas encore enregistré";
+  $("sauveI").className = "sauveI" + (ok ? " ok" : pareil ? "" : " modif");
+  if (!pareil && !/Enregistrement|refusée/.test($("sauve").textContent)) $("sauve").textContent = "Modifications non enregistrées";
+  if (ok && !/Enregistr/.test($("sauve").textContent)) $("sauve").textContent = "✅ Enregistré";
+}
+for (const id of ["email", "prenom", "nom"]) { $(id).addEventListener("input", () => { saisie = true; $("sauve").textContent = ""; majSauve(); }); $(id).addEventListener("change", () => enregistrerReglages()); }
+$("sauveB").addEventListener("click", () => enregistrerReglages());
 function basculerRobot() {
   const actif = !data.reglages.actif;
   if (actif && !(($("email").value || data.reglages.email) || "").includes("@")) { allerA("regl"); $("compteD").hidden = false; rendreReglages(); $("email").focus(); return toast("Renseigne d'abord ton e-mail universitaire."); }
@@ -1258,36 +1276,63 @@ function relier(texte) {
   $("scanS").textContent = "Reliée ✓ Chargement…"; setTimeout(() => location.replace(location.pathname), 400);
   return true;
 }
-let flux = null;
-function arreterScan() { if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; } $("scanZ").hidden = true; $("scanB").hidden = false; }
+let flux = null, scanFin = null;
+function arreterScan() { if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; } if (scanFin) { const f = scanFin; scanFin = null; f(); } }
 async function chargerJsQR() {
   if (window.jsQR) return;
   await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "jsqr.js"; sc.onload = ok; sc.onerror = () => ko(new Error("lecteur QR introuvable")); document.head.append(sc); });
 }
-$("scanB").addEventListener("click", async () => {
+// Lecteur QR réutilisable : vidéo + ligne d'état ; appelle trouve(texte) → true pour s'arrêter.
+async function scanner(v, statut, zone, trouve, fin) {
+  arreterScan();
   try {
-    $("scanS").textContent = "Ouverture de la caméra…";
-    await chargerJsQR();
-    flux = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});
-    const v = $("scanV"); v.srcObject = flux; await v.play();
-    $("scanZ").hidden = false; $("scanB").hidden = true; $("scanS").textContent = "Vise le QR code affiché sur l'autre appareil.";
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("caméra non disponible dans ce navigateur"), {name: "NoMedia"});
+    statut.textContent = "Ouverture de la caméra…";
+    const det = "BarcodeDetector" in window ? new BarcodeDetector({formats: ["qr_code"]}) : null;
+    if (!det) await chargerJsQR();
+    flux = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false});
+    v.setAttribute("playsinline", ""); v.muted = true; v.srcObject = flux; zone.hidden = false; scanFin = fin;
+    await v.play();
+    statut.textContent = "Vise le QR code affiché sur l'autre appareil.";
     const cv = document.createElement("canvas"), ctx = cv.getContext("2d", {willReadFrequently: true});
-    const tour = () => {
+    let occupe = false;
+    const tour = async () => {
       if (!flux) return;
-      if (v.readyState >= 2 && v.videoWidth) {
-        const k = Math.min(1, 640 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
-        ctx.drawImage(v, 0, 0, cv.width, cv.height);
-        const q = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: "dontInvert"});
-        if (q) { if (relier(q.data)) { arreterScan(); return; } $("scanS").textContent = "Ce QR code n'est pas celui de Place BU."; }
+      if (!occupe && v.readyState >= 2 && v.videoWidth) {
+        occupe = true;
+        let txt = null;
+        try {
+          if (det) { const r = await det.detect(v); txt = r[0]?.rawValue || null; }
+          else { const k = Math.min(1, 640 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k; ctx.drawImage(v, 0, 0, cv.width, cv.height);
+            txt = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: "dontInvert"})?.data || null; }
+        } catch {}
+        occupe = false;
+        if (txt) { if (trouve(txt)) { arreterScan(); return; } statut.textContent = "Ce QR code n'est pas celui de Place BU."; }
       }
       requestAnimationFrame(tour);
     };
     tour();
   } catch (err) {
     arreterScan();
-    $("scanS").textContent = err.name === "NotAllowedError" ? "Caméra refusée : autorise-la dans Réglages iPhone › Place BU (ou Safari › Caméra), ou colle le lien ci-dessous."
-      : "Impossible d'ouvrir la caméra (" + err.message + "). Colle le lien ci-dessous.";
+    statut.textContent = err.name === "NotAllowedError" ? "Caméra refusée. Sur iPhone : Réglages › Safari › Caméra › Autoriser (ou Réglages › Confidentialité › Caméra), puis réessaie. Tu peux aussi coller le lien."
+      : err.name === "NotFoundError" ? "Aucune caméra trouvée sur cet appareil. Colle le lien à la place."
+      : "Impossible d'ouvrir la caméra (" + err.message + "). Colle le lien à la place.";
   }
+}
+$("scanB").addEventListener("click", () => { $("scanB").hidden = true;
+  scanner($("scanV"), $("scanS"), $("scanZ"), relier, () => { $("scanZ").hidden = true; $("scanB").hidden = false; }).then(() => { if (!flux) $("scanB").hidden = false; }); });
+// depuis les Réglages : scanner le QR code d'un profil pour passer ce téléphone dessus
+const cleDe = (t) => String(t).match(/cle=([0-9a-f]{20,})/)?.[1];
+$("scan2B").addEventListener("click", () => {
+  if (!$("scan2Z").hidden) { arreterScan(); return; }
+  $("scan2B").querySelector("small").textContent = "Touche ici pour arrêter";
+  scanner($("scan2V"), $("scan2S"), $("scan2Z"), (t) => {
+    const k = cleDe(t); if (!k) return false;
+    if (k === CLE) { $("scan2S").textContent = "C'est déjà le profil de ce téléphone ✓"; return true; }
+    if (!confirm("Passer ce téléphone sur le profil de ce QR code ?")) { $("scan2S").textContent = "Annulé."; return true; }
+    try { localStorage.setItem("placebu_cle", k); } catch {}
+    $("scan2S").textContent = "Relié ✓ Chargement…"; setTimeout(() => location.replace(location.pathname), 400); return true;
+  }, () => { $("scan2Z").hidden = true; $("scan2B").querySelector("small").textContent = "Pour passer ce téléphone sur un autre profil"; });
 });
 $("lienB").addEventListener("click", () => { if (!relier($("lienI").value)) $("scanS").textContent = "Ce lien ne contient pas de clé Place BU."; });
 
