@@ -265,16 +265,6 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
       <div class="row" id="notifZ" hidden><span>Notifications<small id="notifS">Place réservée, confirmation demandée</small></span><button type="button" class="btn ghost" id="notifB" style="min-height:38px">Activer</button></div>
     </div>
 
-    <div class="grp">Prise en main</div>
-    <div class="card" style="padding-top:4px;padding-bottom:4px">
-      <button type="button" class="row" id="impR"><span>Importer mes réservations existantes<small>Celles faites avant l'app, directement sur Affluences</small></span><span class="chev">›</span></button>
-      <div class="sous" id="impD" hidden>
-        <p class="aide">Dans chaque e-mail de réservation Affluences, fais un appui long sur le bouton « Annuler » (sans l'ouvrir !), puis « Copier le lien », et colle-le ici. Je lis la réservation sans la modifier et je l'ajoute à Mes places. Une réservation par lien.</p>
-        <input type="url" id="impL" placeholder="Lien « Annuler » de l'e-mail Affluences" autocomplete="off" inputmode="url">
-        <button type="button" class="btn" id="impB">Importer cette réservation</button>
-      </div>
-    </div>
-
     <div class="grp">Appareils et profils</div>
     <div class="card" style="padding-top:4px;padding-bottom:4px">
       <button type="button" class="row" id="qrB"><span>Relier un autre appareil<small>QR code à scanner depuis l'autre téléphone</small></span><span class="chev">›</span></button>
@@ -795,22 +785,6 @@ async function confirmerLien(lien, bouton) {
   finally { if (bouton) bouton.disabled = false; }
 }
 $("confB").addEventListener("click", () => confirmerLien($("confL").value, $("confB")));
-
-// ---- import d'une réservation faite hors de l'app (lien « Annuler » de l'e-mail : lecture seule côté robot)
-$("impR").addEventListener("click", () => { $("impD").hidden = !$("impD").hidden; if (!$("impD").hidden) $("impL").focus(); });
-$("impB").addEventListener("click", async () => {
-  const lien = $("impL").value.trim();
-  if (!lien) return toast("Colle d'abord le lien du bouton « Annuler » de l'e-mail Affluences.");
-  $("impB").disabled = true;
-  try {
-    const r = await appel("importer", {lien});
-    const j = new Date(r.jour + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-    toast(r.deja ? `La réservation du ${j} était déjà dans Mes places.` : `Réservation du ${j}, ${hcourt(String(r.debut).slice(0, 5))}–${hcourt(String(r.fin).slice(0, 5))}${r.place ? " (" + r.place + ")" : ""} importée ✓ Tu peux coller le lien suivant.`);
-    $("impL").value = "";
-    await charger();
-  } catch (err) { toast(err.message); }
-  finally { $("impB").disabled = false; }
-});
 
 // ---- notifications push (seulement dans l'app servie en https, installée sur l'écran d'accueil)
 const b64 = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
