@@ -328,6 +328,10 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planDots button{position:relative;flex:0 0 auto;width:8px;height:8px;border-radius:50%;border:0;padding:0;background:light-dark(#c9d5e3,#2a4466);color:light-dark(#5b6b7f,#9aabc0);font:600 4.4px/8px Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2px;transition:.2s}
 .planDots button::after{content:"";position:absolute;inset:-11px -3px}
 .planDots button.on{width:26px;border-radius:4px;background:var(--sky);color:#fff}
+.planDots{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.planDots button.on{touch-action:none;cursor:grab}
+.planDots.frotte{touch-action:none}
+.planDots.frotte button.on{transform:scale(1.25);box-shadow:0 2px 8px #3aa0e066;transition:width .2s,background .2s}
 </style>
 </head>
 <body>
@@ -702,7 +706,9 @@ function rendrePlanJour() {
   const d = parse(A), tard = (g) => !planDec && mn(g.debut) > now;
   $("planJTi").textContent = planDec === 0 ? "BU aujourd'hui" : planDec === 1 ? "BU demain" : `BU le ${String(d.getDate()).padStart(2, "0")} ${d.toLocaleDateString("fr-FR", {month: "long"})}`;
   $("planP").disabled = planDec <= 0; $("planS").disabled = planDec >= PLAN_MAX;
-  $("planDots").innerHTML = Array.from({length: PLAN_MAX + 1}, (_, i) => `<button type="button" data-dec="${i}"${i === planDec ? ' class="on" aria-current="date"' : ""} aria-label="${esc(joli(plus(auj(), i)))}">${parse(plus(auj(), i)).getDate()}</button>`).join("");
+  const pd = $("planDots"), cleD = auj();
+  if (pd.dataset.de !== cleD) { pd.dataset.de = cleD; pd.innerHTML = Array.from({length: PLAN_MAX + 1}, (_, i) => `<button type="button" data-dec="${i}" aria-label="${esc(joli(plus(auj(), i)))}">${parse(plus(auj(), i)).getDate()}</button>`).join(""); }
+  pd.querySelectorAll("button").forEach((b, i) => { b.classList.toggle("on", i === planDec); if (i === planDec) b.setAttribute("aria-current", "date"); else b.removeAttribute("aria-current"); });
   for (const c of data.creneaux.filter(c => c.jour === A)) for (const r of (reelles(c).length ? reelles(c) : (c.resas || [])))
     gens.push({moi: true, nom: moi.prenom || data.profil?.libelle || "Moi", av: moi.avatar, debut: r.debut, fin: r.fin, place: r.place});
   for (const x of (data.autres || []).filter(x => x.jour === A && !x.simulee)) gens.push({moi: false, nom: x.prenom || x.libelle, av: x.avatar, debut: x.debut, fin: x.fin, place: x.place});
@@ -772,7 +778,21 @@ function changerJour(sens, cible) {
     carte.animate([{transform: "scale(.94) translateY(10px)", opacity: .4}, {transform: "none", opacity: 1}], {duration: 260, easing: "cubic-bezier(.2,.8,.3,1.1)"});
   };
 }
-$("planDots").addEventListener("click", e => { const b = e.target.closest("[data-dec]"); if (!b) return; const n = +b.dataset.dec; if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); });
+// maintenir la pastille bleue puis glisser le long des ronds : la date suit le doigt
+let frotte = null;
+$("planDots").addEventListener("pointerdown", e => {
+  const b = e.target.closest("[data-dec]"); if (!b || !b.classList.contains("on")) return;
+  frotte = {id: e.pointerId, bouge: false}; $("planDots").setPointerCapture(e.pointerId); $("planDots").classList.add("frotte"); e.preventDefault();
+});
+$("planDots").addEventListener("pointermove", e => {
+  if (!frotte || e.pointerId !== frotte.id) return;
+  const bs = [...$("planDots").querySelectorAll("[data-dec]")];
+  let n = 0, dmin = 1e9; bs.forEach((b, i) => { const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)); if (d < dmin) { dmin = d; n = i; } });
+  if (n !== planDec) { frotte.bouge = true; planDec = n; rendrePlanJour(); try { navigator.vibrate?.(4); } catch {} }
+});
+const finFrotte = e => { if (!frotte || e.pointerId !== frotte.id) return; frotte.fini = Date.now(); const f = frotte; frotte = null; $("planDots").classList.remove("frotte"); finFrotte.der = f.bouge ? Date.now() : 0; };
+$("planDots").addEventListener("pointerup", finFrotte); $("planDots").addEventListener("pointercancel", finFrotte);
+$("planDots").addEventListener("click", e => { if (Date.now() - (finFrotte.der || 0) < 300) return; const b = e.target.closest("[data-dec]"); if (!b) return; const n = +b.dataset.dec; if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); });
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
 let cg = null;
