@@ -393,6 +393,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 @media (prefers-reduced-motion:reduce){.presR.urgent b{animation:none}}
 .presT{font-variant-numeric:tabular-nums;color:#ff3b30;font-weight:700}
 .rcEtapes{margin:0;padding-left:20px;display:grid;gap:6px}
+#legJ,#legP{display:none!important}
 </style>
 </head>
 <body>
@@ -599,7 +600,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 <!-- Feuille « Plan » (choix des places, pour une réservation ou les favorites) -->
 <div class="voile" id="fPlan" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fPlanT">
   <div class="poignee"><h2 id="fPlanT">Choisir des places</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
-  <p class="aide" style="margin-bottom:10px">Touche les places dans ton ordre de préférence. En pointillés : places non réservables.</p>
+  <p class="aide" id="planAide" style="margin-bottom:10px">Touche les places dans ton ordre de préférence. En pointillés : places non réservables.</p>
   <div class="choix" id="choix" style="margin-bottom:10px"></div>
   <div class="planwrap"><svg class="plan" id="plan" viewBox="30 350 1300 1215" role="group" aria-label="Plan de la grande salle, 3e étage"></svg></div>
   <button type="button" class="btn big" id="planOk" style="margin-top:12px">Valider</button>
@@ -686,7 +687,7 @@ function rendrePlan() {
       <rect x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>
       ${rang >= 0 ? `<circle class="rang" cx="${st.x+st.w-6}" cy="${st.y+2}" r="11"/><text class="rangt" x="${st.x+st.w-6}" y="${st.y+2}">${rang+1}</text>` : ""}</g>`;
   }).join("");
-  $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}${planPour === "fav" ? `<g class="copB">${SIEGES.map(badgeCopains).join("")}</g>` : ""}`;
+  $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}${planPour === "fav" || planPour === "cop" ? `<g class="copB">${SIEGES.map(badgeCopains).join("")}</g>` : ""}`;
   $("choix").innerHTML = choix.length ? choix.map((n, i) => `<button type="button" class="pick" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}"><i>${i+1}</i>Place ${esc(n)} <span>✕</span></button>`).join("")
     : `<span class="aide">Aucune place choisie.</span>`;
 }
@@ -694,8 +695,9 @@ function rendrePlan() {
 let copMasques = new Set(), copTout = new Set(); try { copMasques = new Set(JSON.parse(localStorage.getItem("placebu_copains_masques") || "[]")); } catch {}
 const copVisibles = () => (data?.favoris_autres || []).filter(f => !copMasques.has(String(f.pid)));
 function badgeCopains(st) {
-  const qui = copVisibles().filter(f => (f.places || []).map(numDe).includes(String(st.num)));
+  const qui = copVisibles().filter(f => (f.places || []).map(numDe).slice(0, planPour === "cop" ? 3 : 99).includes(String(st.num)));
   if (!qui.length) return "";
+  if (planPour === "cop") return avatarSvg(qui[0].avatar, qui[0].prenom, st.x + st.w / 2, st.y + 17, 24, "") + (qui.length > 1 ? `<text class="copPlus" x="${st.x + st.w / 2 + 26}" y="${st.y - 4}">+${qui.length - 1}</text>` : "");
   return avatarSvg(qui[0].avatar, qui[0].prenom, st.x + 13, st.y - 3, 14, "mini") + (qui.length > 1 ? `<text class="copPlus" x="${st.x + 30}" y="${st.y - 5}">+${qui.length - 1}</text>` : "");
 }
 function rendreCopains() {
@@ -705,19 +707,22 @@ function rendreCopains() {
   $("copR").hidden = false;
   $("copQui").textContent = vis.length === L.length ? "tout le monde" : vis.length ? vis.map(f => f.prenom).join(", ") : "personne";
   $("copCoches").innerHTML = L.map(f => `<label class="copC"><input type="checkbox" data-cop="${esc(f.pid)}"${copMasques.has(String(f.pid)) ? "" : " checked"}>${avatarHtml(f.avatar, f.prenom, "")}<span>${esc(f.prenom)}</span></label>`).join("") || `<span class="aide">Aucun copain avec des favorites.</span>`;
-  $("copL").innerHTML = vis.map(f => { const pl = (f.places || []).map(numDe), tout = copTout.has(String(f.pid)), v = tout ? pl : pl.slice(0, 3);
+  $("copL").innerHTML = L.length ? `<button type="button" class="btn" id="copV"${vis.length ? "" : " disabled"}>🗺️ Voir leurs places sur le plan</button>` : "";
+  void vis.map(f => { const pl = (f.places || []).map(numDe), tout = copTout.has(String(f.pid)), v = tout ? pl : pl.slice(0, 3);
     return `<div class="copLi">${avatarHtml(f.avatar, f.prenom, "")}<span style="flex:1"><b>${esc(f.prenom)}</b><small>${v.map(n => `place ${esc(n)}`).join(" · ")}</small></span>${pl.length > 3 ? `<button type="button" class="mini" data-coptout="${esc(f.pid)}">${tout ? "Moins" : `+${pl.length - 3}`}</button>` : ""}</div>`; }).join("")
     || (L.length ? `<p class="aide" style="margin:0">Coche des noms dans le menu pour voir leurs places.</p>` : "");
 }
 $("copR").addEventListener("click", () => { $("copZ").hidden = !$("copZ").hidden; $("copE").textContent = $("copZ").hidden ? "›" : "⌄"; $("copR").setAttribute("aria-expanded", String(!$("copZ").hidden)); });
 $("copCoches").addEventListener("change", (e) => { const c = e.target.closest("[data-cop]"); if (!c) return; if (c.checked) copMasques.delete(c.dataset.cop); else copMasques.add(c.dataset.cop);
   try { localStorage.setItem("placebu_copains_masques", JSON.stringify([...copMasques])); } catch {} rendreCopains(); });
-$("copL").addEventListener("click", (e) => { const b = e.target.closest("[data-coptout]"); if (!b) return; const k = b.dataset.coptout; if (copTout.has(k)) copTout.delete(k); else copTout.add(k); rendreCopains(); });
+$("copL").addEventListener("click", (e) => { if (e.target.closest("#copV")) return ouvrirPlan("cop", []); const b = e.target.closest("[data-coptout]"); if (!b) return; const k = b.dataset.coptout; if (copTout.has(k)) copTout.delete(k); else copTout.add(k); rendreCopains(); });
 function basculerPlace(num) { const i = choix.indexOf(num); if (i >= 0) choix.splice(i, 1); else choix.push(num); rendrePlan(); }
-$("plan").addEventListener("click", (e) => { const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculerPlace(g.dataset.num); });
-$("plan").addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculerPlace(g.dataset.num); });
+$("plan").addEventListener("click", (e) => { if (planPour === "cop") return; const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculerPlace(g.dataset.num); });
+$("plan").addEventListener("keydown", (e) => { if (planPour === "cop") return; if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculerPlace(g.dataset.num); });
 $("choix").addEventListener("click", (e) => { const p = e.target.closest(".pick"); if (p) basculerPlace(p.dataset.num); });
-function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : "Places pour cette réservation"; rendrePlan(); ouvrirFeuille("fPlan"); }
+function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : pour === "cop" ? "Favorites des copains" : "Places pour cette réservation";
+  const lect = pour === "cop"; $("planOk").hidden = lect; $("choix").hidden = lect; $("planAide").textContent = lect ? "Les 3 places préférées de chaque copain coché (choisis qui afficher dans Réglages)." : "Touche les places dans ton ordre de préférence. En pointillés : places non réservables.";
+  rendrePlan(); ouvrirFeuille("fPlan"); }
 $("planOk").addEventListener("click", async () => {
   if (planPour === "fav") {
     let def; try { def = ids(choix); } catch (err) { return toast(err.message); }
