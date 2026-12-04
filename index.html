@@ -45,7 +45,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:man
 .pill{border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .p-on{background:#1f9d5533;color:#7be3a6}.p-off{background:#ffffff1f;color:#d4deea}.p-test{background:#ff7a1a33;color:#ffb27a}
 /* pages */
-main.wrap{padding-top:14px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+main.wrap{padding-top:14px;padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .page{display:grid;gap:12px}
 .card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 18px light-dark(#0f1f360d,#0005)}
 .alerte{display:grid;gap:4px;border-radius:18px;padding:14px 16px;border:1px solid}
@@ -664,6 +664,13 @@ function feries(an) {
     [dp(50)]: "Lundi de Pentecôte", [f2(7, 14)]: "Fête nationale", [f2(8, 15)]: "Assomption", [f2(11, 1)]: "Toussaint", [f2(11, 11)]: "Armistice", [f2(12, 25)]: "Noël"};
 }
 const ferie = (j) => feries(+j.slice(0, 4))[j] || null;
+// réservations des autres profils ce jour-là (profil principal seulement)
+function autresDuJour(j) {
+  const l = (data.autres || []).filter(x => x.jour === j);
+  if (!l.length) return "";
+  return `<div class="jour" style="margin-top:14px">Autres profils</div><div class="card" style="padding-top:2px;padding-bottom:2px">${l.map(x =>
+    `<div class="ligneR autreR"><span><span class="h">${esc(x.libelle)}</span><div class="s">${esc(hh(x.debut))}–${esc(hh(x.fin))} · place ${esc(nomCourt(x.place))}${x.simulee ? " (test)" : ""}${x.a_confirmer ? " · à confirmer" : ""}</div></span></div>`).join("")}</div>`;
+}
 function rendreCal() {
   const A = auj(); if (!calMois) calMois = parse(A); if (!calSel) calSel = A;
   const v = calMois; $("cMois").textContent = `${MOIS[v.getMonth()]} ${v.getFullYear()}`;
@@ -679,7 +686,7 @@ function rendreCal() {
   $("gcal").innerHTML = ["L","M","M","J","V","S","D"].map(x => `<div class="dw">${x}</div>`).join("") + cases.join("");
   const cr = data.creneaux.filter(c => c.jour === calSel).sort((a, b) => a.debut.localeCompare(b.debut));
   $("cJour").innerHTML = `<div class="jour">${esc(cap(joli(calSel)))}</div>` + (ferie(calSel) ? `<p class="aide ferieN">Jour férié (${esc(ferie(calSel))}) : la BU est en principe fermée.</p>` : "") + (cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>`
-    : `<div class="vide"><b>Rien de prévu</b></div>`);
+    : `<div class="vide"><b>Rien de prévu</b></div>`) + autresDuJour(calSel);
 }
 document.querySelector(".seg").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (!b) return; vueAcc = b.dataset.vue; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); });
 $("gcal").addEventListener("click", (e) => { const b = e.target.closest("[data-cj]"); if (!b) return; calSel = b.dataset.cj; const d = parse(calSel); if (d.getMonth() !== calMois.getMonth()) calMois = new Date(d.getFullYear(), d.getMonth(), 1); rendreCal(); });
