@@ -268,6 +268,34 @@ main.wrap{padding-top:10px}
 .auBox{display:flex;align-items:center;justify-content:flex-end;min-width:0;flex:1}.auBox .ioIn{width:auto!important;flex:1;min-width:60px}
 .auBox select{width:auto;min-height:0;border:0;background:none;padding:0;font:17px var(--sys);color:var(--mute);max-width:62%;text-overflow:ellipsis}
 .auMail .auBox{justify-content:flex-start}.auMail .ioIn{text-align:left!important;color:var(--ink)}.auBox select{max-width:none;flex:none;color:var(--ink)}
+
+/* plan du jour, plein écran, accroché au défilement */
+html:has(#pAccueil:not([hidden])){scroll-snap-type:y proximity}
+.planJ{scroll-snap-align:start;min-height:calc(100dvh - 60px);display:grid;align-content:start;gap:10px;padding-top:12px;scroll-margin-top:0}
+.versPlan{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;display:grid;justify-items:center;gap:0;margin-top:18px;padding:8px}
+.versPlan span{font-size:22px;line-height:.8;animation:rebond 1.6s infinite}
+@keyframes rebond{50%{transform:translateY(4px)}}
+.planJT{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}.planJT b{font:700 22px Outfit,Inter,sans-serif}.planJT span{color:var(--mute);font-size:14px}
+.planJW{border-radius:16px;background:var(--room);border:1px solid var(--line);overflow:hidden}
+.planLive{min-width:0}
+.planLive .sv{fill:var(--sheet);stroke:light-dark(#c9d5e3,#2a4466);stroke-width:1.2}
+.pion .pfond{fill:var(--sheet)}.pion .pbord{fill:none;stroke:var(--skyd);stroke-width:4}
+.pion .plet{font:800 26px Inter,sans-serif;fill:var(--skyd);text-anchor:middle;dominant-baseline:central}
+.pion .pemo{font-size:28px;text-anchor:middle;dominant-baseline:central}
+.pion.moi .pbord{stroke:var(--acc);stroke-width:5}.pion.moi .plet{fill:var(--acc)}
+.pion.plus{opacity:.38;filter:grayscale(1)}
+.planLeg .pv{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--skyd);background:var(--sheet);display:inline-block}
+.planLeg .pv.plus{opacity:.4;filter:grayscale(1)}.planLeg .pv.moi{border-color:var(--acc)}
+.planJL .ioR{gap:12px;min-height:56px;font-family:inherit}.planJL small{display:block;color:var(--mute);font-size:13px}
+.planP.plus{opacity:.55}
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:20px;background:var(--soft);border:2px solid var(--skyd);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.lettre{font:800 16px Inter,sans-serif;color:var(--skyd)}
+.av.moi{border-color:var(--acc)}.av.moi.lettre{color:var(--acc)}
+.avGrand{width:56px;height:56px;font-size:30px;border-color:var(--acc)}.avGrand.lettre{font-size:24px;color:var(--acc)}
+.avZ{display:flex;gap:12px;align-items:center;margin-top:6px}
+.avGrille{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:8px}
+.avEmo{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:22px}
 </style>
 </head>
 <body>
@@ -297,6 +325,13 @@ main.wrap{padding-top:10px}
         <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-part"></i>Incomplet</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
       </div>
       <div id="cJour" class="page"></div>
+    </div>
+    <button type="button" class="versPlan" id="versPlan">Plan de la BU en direct <span>⌄</span></button>
+    <div id="planJ" class="planJ">
+      <div class="planJT"><b>À la BU aujourd'hui</b><span id="planJH"></span></div>
+      <div class="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div>
+      <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
+      <div id="planJL" class="planJL"></div>
     </div>
   </section>
 
@@ -347,6 +382,9 @@ main.wrap{padding-top:10px}
       <div class="sous" id="compteD" hidden>
         <label>E-mail universitaire (@u-bordeaux.fr)<input type="email" id="email" autocomplete="email" placeholder="prenom.nom@etu.u-bordeaux.fr"></label>
         <div class="two"><label>Prénom<input type="text" id="prenom" autocomplete="given-name"></label><label>Nom<input type="text" id="nom" autocomplete="family-name"></label></div>
+        <div class="avZ"><span class="av avGrand" id="avM"></span><div style="display:grid;gap:6px;flex:1"><b style="font-size:15px">Photo de profil</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost" id="avE" style="min-height:36px">Emoji</button><label class="btn ghost" style="min-height:36px;display:inline-flex;align-items:center">Photo<input type="file" id="avF" accept="image/*" hidden></label><button type="button" class="btn ghost" id="avX" style="min-height:36px">Retirer</button></div></div></div>
+        <div class="avGrille" id="avG" hidden></div>
         <div class="sauve" id="sauve" aria-live="polite"></div>
       </div>
       <button type="button" class="row" id="favB"><span>Places favorites<small id="favS">Aucune</small></span><span class="chev">›</span></button>
@@ -588,10 +626,46 @@ function rendre() {
   // pages
   $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("pShot").hidden = page !== "shot"; $("fab").hidden = page !== "acc";
   $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl")); $("tShot").setAttribute("aria-selected", String(page === "shot"));
-  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages(); rendreShot();
+  rendreAlertes(); rendreListe(); rendreVue(); rendreReglages(); rendreShot(); rendrePlanJour();
   if (detId != null) rendreDetail();
   if (!$("fRes").hidden) rendreRes();
 }
+
+// ---- avatars : emoji, photo, ou première lettre du prénom
+function avatarHtml(av, nom, cls = "") {
+  if (av && av.startsWith("data:image/")) return `<span class="av ${cls}"><img src="${esc(av)}" alt=""></span>`;
+  if (av) return `<span class="av ${cls}">${esc(av)}</span>`;
+  return `<span class="av lettre ${cls}">${esc((nom || "?").trim().charAt(0).toUpperCase())}</span>`;
+}
+function avatarSvg(av, nom, x, y, r, cls) {
+  const id = "c" + Math.random().toString(36).slice(2, 8);
+  const fond = `<circle cx="${x}" cy="${y}" r="${r}" class="pfond"/>`;
+  if (av && av.startsWith("data:image/")) return `<g class="pion ${cls}"><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>${fond}<image href="${esc(av)}" x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><circle cx="${x}" cy="${y}" r="${r}" class="pbord"/></g>`;
+  const t = av || (nom || "?").trim().charAt(0).toUpperCase();
+  return `<g class="pion ${cls}">${fond}<circle cx="${x}" cy="${y}" r="${r}" class="pbord"/><text x="${x}" y="${y}" class="${av ? "pemo" : "plet"}">${esc(t)}</text></g>`;
+}
+// ---- plan du jour : qui est où (toi + autres profils), grisé s'il arrive plus tard
+function rendrePlanJour() {
+  if (!data) return;
+  const A = auj(), now = mn(data.paris_heure || "00:00"), moi = data.reglages, gens = [];
+  for (const c of data.creneaux.filter(c => c.jour === A)) for (const r of (reelles(c).length ? reelles(c) : (c.resas || [])))
+    gens.push({moi: true, nom: moi.prenom || data.profil?.libelle || "Moi", av: moi.avatar, debut: r.debut, fin: r.fin, place: r.place});
+  for (const x of (data.autres || []).filter(x => x.jour === A && !x.simulee)) gens.push({moi: false, nom: x.prenom || x.libelle, av: x.avatar, debut: x.debut, fin: x.fin, place: x.place});
+  const vis = gens.filter(g => mn(g.fin) > now).sort((p, q) => p.debut.localeCompare(q.debut));
+  $("planJH").textContent = `${hh(data.paris_heure || "")} · ${vis.length ? pl(new Set(vis.map(g => g.nom)).size, "personne") : "personne pour l'instant"}`;
+  const tables = RANGEES.flatMap(r => (r.cols || [0,1,2,3,4,5]).map(c => { const [x,w] = COLS[c]; return `<rect class="table" x="${x-4}" y="${r.y-42}" width="${w+8}" height="84" rx="8"/>`; })).join("");
+  const seats = SIEGES.map(st => `<rect class="sv" x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/>`).join("");
+  const pris = new Set(), pions = [];
+  for (const g of vis) {
+    const num = nomCourt(g.place), st = SIEGES.find(s => String(s.num) === num); if (!st) continue;
+    const k = num + (mn(g.debut) <= now ? "a" : "b"); if (pris.has(num) && mn(g.debut) > now) continue; pris.add(num);
+    pions.push(avatarSvg(g.av, g.nom, st.x + st.w / 2, st.y + 17, 24, `${mn(g.debut) > now ? "plus" : ""}${g.moi ? " moi" : ""}`));
+  }
+  $("planL").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">Entrée</text>${tables}${seats}${pions.join("")}`;
+  $("planJL").innerHTML = vis.length ? `<div class="ioG">${vis.map(g => `<div class="ioR planP${mn(g.debut) > now ? " plus" : ""}">${avatarHtml(g.av, g.nom, g.moi ? "moi" : "")}<span style="flex:1">${esc(g.moi ? `${g.nom} (toi)` : g.nom)}<small>place ${esc(nomCourt(g.place))} · ${hh(g.debut)}–${hh(g.fin)}${mn(g.debut) > now ? " · arrive plus tard" : ""}</small></span></div>`).join("")}</div>`
+    : `<div class="ioF" style="text-align:center">Aucune réservation en cours ou à venir aujourd'hui.</div>`;
+}
+$("versPlan").addEventListener("click", () => $("planJ").scrollIntoView({behavior: "smooth", block: "start"}));
 
 function rendreAlertes() {
   const r = data.reglages, A = auj(), al = [];
@@ -840,6 +914,7 @@ $("go").addEventListener("click", async () => {
 // ---- réglages
 let saisie = false;
 function rendreReglages() {
+  rendreAvatar();
   const r = data.reglages;
   if (!saisie && !$("pRegl").contains(document.activeElement)) { $("email").value = r.email ?? ""; $("prenom").value = r.prenom ?? ""; $("nom").value = r.nom ?? ""; }
   $("compteS").textContent = r.email ? [r.email, [r.prenom, r.nom].filter(Boolean).join(" ")].filter(Boolean).join(" · ") : "E-mail pas encore renseigné";
@@ -990,6 +1065,24 @@ $("auGo").addEventListener("click", async () => {
 });
 $("shAuj").addEventListener("click", (e) => { const b = e.target.closest("[data-det]"); if (b) ouvrirDetail(+b.dataset.det); });
 setInterval(tickShot, 1000);
+
+// ---- photo de profil : emoji ou photo réduite sur l'appareil (128 px) avant l'envoi
+const EMOJIS = "😀 😎 🤓 🧐 🥸 🤠 🦊 🐱 🐶 🐼 🐸 🦄 🐙 🦉 🐝 🌻 🍀 🔥 ⚡ ⭐ 🌙 🎧 📚 ☕ 🎯 🚀 🎨 🧠".split(" ");
+function rendreAvatar() { if (!data?.reglages) return; $("avM").outerHTML = avatarHtml(data.reglages.avatar, data.reglages.prenom || data.profil?.libelle, "avGrand").replace('<span class="av', '<span id="avM" class="av'); $("avX").hidden = !data.reglages.avatar; }
+$("avG").innerHTML = EMOJIS.map(e => `<button type="button" class="avEmo" data-emo="${e}">${e}</button>`).join("");
+$("avE").addEventListener("click", () => { $("avG").hidden = !$("avG").hidden; });
+$("avG").addEventListener("click", (e) => { const b = e.target.closest("[data-emo]"); if (!b) return; $("avG").hidden = true; enregistrerReglages({avatar: b.dataset.emo}, "Photo de profil mise à jour ✓"); });
+$("avX").addEventListener("click", () => enregistrerReglages({avatar: ""}, "Photo de profil retirée"));
+$("avF").addEventListener("change", async () => {
+  const f = $("avF").files?.[0]; $("avF").value = ""; if (!f) return;
+  try {
+    const img = await createImageBitmap(f), t = 128, c = document.createElement("canvas"); c.width = c.height = t;
+    const s = Math.min(img.width, img.height), ctx = c.getContext("2d");
+    ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, t, t);
+    const url = c.toDataURL("image/jpeg", 0.82);
+    await enregistrerReglages({avatar: url}, "Photo de profil mise à jour ✓");
+  } catch { toast("Je n'arrive pas à lire cette image."); }
+});
 
 // ---- confirmation automatique : le lien de l'e-mail Affluences fait du robot un « appareil de confiance » (30 jours)
 async function confirmerLien(lien, bouton) {
