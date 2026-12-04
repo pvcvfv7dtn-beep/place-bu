@@ -4,7 +4,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { corps: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.titre || "Place BU", {
-    body: d.corps || "", icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" }, tag: d.titre || "place-bu",
+    body: d.corps || "", icon: "icon-192.png?v=2", badge: "icon-192.png?v=2", data: { url: d.url || "./" }, tag: d.titre || "place-bu",
   }));
 });
 self.addEventListener("notificationclick", (e) => {
