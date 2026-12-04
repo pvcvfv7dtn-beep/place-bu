@@ -371,6 +371,9 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planLive .sv.sel{stroke:var(--ink);stroke-width:4}
 #planJW.occ .svn{font-weight:700;font-size:17px;fill:light-dark(#1e2b3c,#e6edf5)}
 .presAide{margin:-2px 4px 8px;font-size:13px}
+#fPres{touch-action:none;overscroll-behavior:contain}
+#fPres .fermer{touch-action:manipulation;position:relative}#fPres .fermer::after{content:"";position:absolute;inset:-14px}
+html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 </style>
 </head>
 <body>
@@ -897,13 +900,14 @@ addEventListener("touchmove", e => {
   if (!g0 || loupe) return;
   const dy = g0.y - e.touches[0].clientY, dx = g0.x - e.touches[0].clientX;
   if (Math.abs(dx) > Math.abs(dy)) { // glisser de gauche à droite dans Mes places : scanner le QR de sa place
-    if (!surPlan && -dx > 70 && Math.abs(dy) < 40) { g0 = null; ouvrirPresence(); }
+    if (!surPlan && -dx > 70 && Math.abs(dy) < 40) g0.pres = true; // ouverture au lâcher du doigt : plus rien ne bouge derrière
+    if (g0.pres && e.cancelable) e.preventDefault();
     return;
   }
   if (Math.abs(dy) < 8) return; // un appui qui bouge à peine reste un appui (sinon iOS annule le clic)
   if ((dy > 0 && g0.bas) || (dy < 0 && g0.haut)) { if (e.cancelable) e.preventDefault(); if (Math.abs(dy) > 28) { const v = dy > 0; g0 = null; voirPlan(v); } }
 }, {passive: false});
-addEventListener("touchend", () => { g0 = null; });
+addEventListener("touchend", () => { const p = g0?.pres; g0 = null; if (p) ouvrirPresence(); });
 let mDer = 0, mDir = 0, mGeste = null;
 addEventListener("wheel", e => {
   if (bloque() || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
@@ -1672,6 +1676,9 @@ function ouvrirPresence() {
     return true;
   }, () => { $("presZ").hidden = true; }, {vise: "Vise le QR code collé sur ta place.", autre: "Ce QR code n'est pas celui d'une place Affluences."});
 }
+// feuille caméra : la page derrière ne bouge pas, et la croix ferme au premier contact
+$("fPres").addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+$("fPres").querySelector("[data-fermer]").addEventListener("touchend", (e) => { e.preventDefault(); fermerFeuille("fPres"); });
 $("presO").addEventListener("click", () => {
   const id = $("presC").dataset.c; if (!id) return;
   presence[id] = data.paris_heure || hm(new Date().getHours() * 60 + new Date().getMinutes());
