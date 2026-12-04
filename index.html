@@ -332,6 +332,9 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planDots button.on{touch-action:none;cursor:grab}
 .planDots.frotte{touch-action:none}
 .planDots.frotte button.on{transform:scale(1.25);box-shadow:0 2px 8px #3aa0e066;transition:width .2s,background .2s}
+.avPlus{position:relative;display:grid;place-items:center;border:1.5px dashed light-dark(#b9c6d6,#3a5578);background:transparent;color:var(--mute);font-size:24px;font-weight:300;overflow:hidden;cursor:pointer}
+.avPlus input{position:absolute;inset:0;opacity:0;border:0;padding:0;margin:0;width:100%;height:100%;font-size:16px;caret-color:transparent;background:transparent}
+.avPlus:focus-within{border-color:var(--sky);color:var(--sky)}
 </style>
 </head>
 <body>
@@ -1245,7 +1248,24 @@ setInterval(tickShot, 1000);
 // ---- photo de profil : emoji ou photo réduite sur l'appareil (128 px) avant l'envoi
 const EMOJIS = "😀 😎 🤓 🧐 🥸 🤠 🦊 🐱 🐶 🐼 🐸 🦄 🐙 🦉 🐝 🌻 🍀 🔥 ⚡ ⭐ 🌙 🎧 📚 ☕ 🎯 🚀 🎨 🧠".split(" ");
 function rendreAvatar() { if (!data?.reglages) return; $("avM").outerHTML = avatarHtml(data.reglages.avatar, data.reglages.prenom || data.profil?.libelle, "avGrand").replace('<span class="av', '<span id="avM" class="av'); $("avX").hidden = !data.reglages.avatar; }
-$("avG").innerHTML = EMOJIS.map(e => `<button type="button" class="avEmo" data-emo="${e}">${e}</button>`).join("");
+// emojis ajoutés au clavier (gardés sur l'appareil) + case « + » qui ouvre le clavier
+let EMO_PERSO = []; try { EMO_PERSO = JSON.parse(localStorage.getItem("placebu_emojis") || "[]"); } catch {}
+function premierEmoji(t) {
+  const segs = "Segmenter" in Intl ? [...new Intl.Segmenter("fr", {granularity: "grapheme"}).segment(t)].map(s => s.segment) : [...t];
+  return segs.find(s => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s)) || null;
+}
+function rendreGrilleEmo() {
+  const tous = [...EMO_PERSO, ...EMOJIS.filter(e => !EMO_PERSO.includes(e))];
+  $("avG").innerHTML = `<label class="avEmo avPlus" title="Taper un emoji au clavier"><span aria-hidden="true">+</span><input type="text" id="avIn" inputmode="text" enterkeyhint="done" autocomplete="off" autocorrect="off" aria-label="Taper un emoji au clavier"></label>`
+    + tous.map(e => `<button type="button" class="avEmo" data-emo="${e}">${e}</button>`).join("");
+  $("avIn").addEventListener("input", () => {
+    const e = premierEmoji($("avIn").value); if (!e) { if ($("avIn").value.trim()) { $("avIn").value = ""; toast("Tape un emoji (clavier emoji 🌐 ou 😀)."); } return; }
+    $("avIn").value = ""; $("avIn").blur();
+    EMO_PERSO = [e, ...EMO_PERSO.filter(x => x !== e)].slice(0, 12); try { localStorage.setItem("placebu_emojis", JSON.stringify(EMO_PERSO)); } catch {}
+    rendreGrilleEmo(); $("avG").hidden = true; enregistrerReglages({avatar: e}, `Photo de profil : ${e} ✓`);
+  });
+}
+rendreGrilleEmo();
 $("avE").addEventListener("click", () => { $("avG").hidden = !$("avG").hidden; });
 $("avG").addEventListener("click", (e) => { const b = e.target.closest("[data-emo]"); if (!b) return; $("avG").hidden = true; enregistrerReglages({avatar: b.dataset.emo}, "Photo de profil mise à jour ✓"); });
 $("avX").addEventListener("click", () => enregistrerReglages({avatar: ""}, "Photo de profil retirée"));
