@@ -10,7 +10,8 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
-    for (const w of ws) if ("focus" in w) return w.focus();
-    return self.clients.openWindow(e.notification.data?.url || "./");
+    const url = e.notification.data?.url || "./";
+    for (const w of ws) if ("focus" in w) { if (/[?&]presence=1/.test(url)) w.postMessage({ presence: true }); return w.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

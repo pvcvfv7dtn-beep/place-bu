@@ -382,6 +382,16 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 .pion.mini .pbord{stroke-width:2}.pion.mini .pemo{font-size:19px}.pion.mini .plet{font-size:15px}.copPlus{font:800 15px Inter,sans-serif;fill:var(--skyd);dominant-baseline:central}
 .testN{font-size:12.5px;color:var(--mute)}
 .copB{pointer-events:none}
+.themeSeg{flex:none}.themeSeg button{flex:none;width:44px;min-height:34px;font-size:17px;padding:0}
+.presR{display:grid;justify-items:center;gap:0;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:light-dark(#eef5fc,#10233b);text-align:center}
+.presR b{font:800 40px/1.1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.presR small{font-size:13px;color:var(--mute)}
+.presR.urgent{background:light-dark(#fff0ec,#3a1712)}.presR.urgent b{color:#ff3b30;animation:presPouls 1s ease-in-out infinite}
+.presR.fini b{font-size:22px;color:#ff3b30}
+@keyframes presPouls{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.presR.urgent b{animation:none}}
+.presT{font-variant-numeric:tabular-nums;color:#ff3b30;font-weight:700}
+.rcEtapes{margin:0;padding-left:20px;display:grid;gap:6px}
 </style>
 </head>
 <body>
@@ -518,8 +528,16 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 
     <div class="grp">Appareils et profils</div>
     <div class="card" style="padding-top:4px;padding-bottom:4px">
-      <div class="row" style="border-top:0;flex-wrap:wrap"><span>Thème<small>Sur cet appareil</small></span>
-        <div class="seg themeSeg" id="theme" role="tablist" aria-label="Thème" style="flex:1;min-width:220px"><button type="button" role="tab" data-theme="clair">☀️ Clair</button><button type="button" role="tab" data-theme="fonce">🌙 Foncé</button><button type="button" role="tab" data-theme="auto">📱 Appareil</button></div></div>
+      <div class="row" style="border-top:0"><span>Thème<small>Sur cet appareil</small></span>
+        <div class="seg themeSeg" id="theme" role="tablist" aria-label="Thème"><button type="button" role="tab" data-theme="clair" aria-label="Clair" title="Clair">☀️</button><button type="button" role="tab" data-theme="fonce" aria-label="Foncé" title="Foncé">🌙</button><button type="button" role="tab" data-theme="auto" aria-label="Comme l'appareil" title="Comme l'appareil">📱</button></div></div>
+      <button type="button" class="row" id="rcB" aria-expanded="false"><span>Raccourci « Scanner ma place »<small>Ouvre directement la caméra de l'app (iPhone : Raccourcis, bouton Action, toucher le dos)</small></span><span class="chev" id="rcE">›</span></button>
+      <div class="sous" id="rcZ" hidden>
+        <button type="button" class="btn" id="rcC">Copier le lien du raccourci</button>
+        <ol class="aide rcEtapes"><li>Ouvre l'app <b>Raccourcis</b> › <b>＋</b> › <b>Ajouter une action</b> › <b>Ouvrir les URL</b>, et colle le lien.</li>
+          <li>Nomme-le « Scanner ma place » (icône 📷) et touche <b>OK</b>.</li>
+          <li>Pour l'ouvrir d'un geste : <b>Réglages › Accessibilité › Toucher › Toucher le dos</b> (double toucher › ton raccourci), ou le <b>bouton Action</b>, ou le <b>Centre de contrôle</b>.</li></ol>
+        <p class="aide" style="margin:0">Le lien contient la clé de ton profil : garde-le pour toi. La 1re fois, Safari demande l'accès à la caméra : choisis « Autoriser ».</p>
+      </div>
       <button type="button" class="row" id="qrB"><span>Relier un autre appareil<small>QR code à scanner depuis l'autre téléphone</small></span><span class="chev">›</span></button>
       <div class="sous" id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div><div id="qrI" class="qr"></div></div><p class="aide">Sur l'iPhone : la 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
       <button type="button" class="row" id="scan2B"><span>Scanner un QR code<small>Pour passer ce téléphone sur un autre profil</small></span><span class="chev">📷</span></button>
@@ -590,6 +608,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 <div class="voile" id="fPres" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fPresT">
   <div class="poignee"><h2 id="fPresT">Valider ma présence</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
   <p id="presC" class="aide" style="margin:0 0 10px"></p>
+  <div id="presR" class="presR" hidden role="timer" aria-live="off"></div>
   <div id="presZ" hidden style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="presV" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:18%;border:3px solid var(--sky);border-radius:18px;box-shadow:0 0 0 999px #0007"></div></div>
   <p id="presS" class="aide" role="status" style="margin:10px 0"></p>
   <a id="presO" class="btn acc" hidden target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Ouvrir la validation Affluences</a>
@@ -729,9 +748,10 @@ function manque(c) {
 const plagesTxt = (t) => t.map(([x, y]) => `${hh(hm(x))}–${hh(hm(y))}`).join(", ");
 // présence validée sur place (scan du QR de la place) : on retient seulement « validée à HHhMM », jamais le QR ni son lien
 let presence = {}; try { presence = JSON.parse(localStorage.getItem("placebu_presence") || "{}"); } catch {}
+const presenceOk = (c) => !!presence[c.id] || reelles(c).some(r => r.presence);
 function statut(c) {
   if (c.statut === "conflit") return ["Déjà réservé ailleurs", "s-ko"];
-  if (reelles(c).length && presence[c.id]) return ["Présence validée ✓", "s-ok"];
+  if (reelles(c).length && presenceOk(c)) return ["Présence validée ✓", "s-ok"];
   if (reelles(c).length && manque(c).length) return ["Incomplet", "s-part"];
   if (reelles(c).length) return aConfirmer(c) ? ["À confirmer", "s-warn"] : ["Réservé ✓", "s-ok"];
   if ((c.resas || []).length || c.statut === "simule") return ["Testé", "s-sim"];
@@ -765,6 +785,7 @@ async function charger() {
 }
 let page = "acc";
 function rendre() {
+  if (presDemarrage) { presDemarrage = false; setTimeout(ouvrirPresence, 60); } // ouvert depuis la notification « Valide ta présence »
   const r = data.reglages, A = auj();
   if (data.profil && !data.profil.admin) $("titre").textContent = `Places BU · ${data.profil.libelle}`;
   // en-tête
@@ -1100,7 +1121,7 @@ function rendreListe() {
   const jours = [...new Set(cr.map(c => c.jour))];
   $("liste").innerHTML = jours.map(j => {
     const t = j === A ? `Aujourd'hui · ${court(j)}` : j === plus(A, 1) ? `Demain · ${court(j)}` : court(j);
-    const aide = j === A && resaDuMoment() ? `<button type="button" class="presAide" id="presB">📷 Sur place ? Valide ta présence <small>(ou glisse vers la droite →)</small></button>` : "";
+    const aide = j === A && resaDuMoment() ? `<button type="button" class="presAide" id="presB">📷 Sur place ? Valide ta présence <span class="presT"></span> <small>(ou glisse vers la droite →)</small></button>` : "";
     return `<div class="jour">${esc(t)}</div>${aide}<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.filter(c => c.jour === j).map(c => { const [lab, cl] = statut(c);
       return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; }).join("")}</div>`;
   }).join("");
@@ -1585,6 +1606,14 @@ if (CLE) etatNotif().catch(() => {});
 // ---- QR codes de liaison et profils (générés sur l'appareil, rien n'est envoyé ailleurs)
 const lienDe = (cle) => `${APP_URL}#cle=${cle}`;
 function dessinerQR(el, texte) { const q = qrcode(0, "M"); q.addData(texte); q.make(); el.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); }
+// raccourci Apple : un lien qui ouvre l'app directement sur la caméra de présence (avec la clé du profil, pour Safari)
+$("rcB").addEventListener("click", () => { $("rcZ").hidden = !$("rcZ").hidden; $("rcE").textContent = $("rcZ").hidden ? "›" : "⌄"; $("rcB").setAttribute("aria-expanded", String(!$("rcZ").hidden)); });
+$("rcC").addEventListener("click", async () => {
+  if (!CLE) return toast("Relie d'abord cet appareil à ton profil.");
+  const lien = `${APP_URL}?presence=1#cle=${CLE}`;
+  try { await navigator.clipboard.writeText(lien); $("rcC").textContent = "Lien copié ✓"; setTimeout(() => $("rcC").textContent = "Copier le lien du raccourci", 2500); }
+  catch { prompt("Copie ce lien :", lien); }
+});
 $("qrB").addEventListener("click", () => { if (!CLE) return; $("qrZ").hidden = !$("qrZ").hidden; if (!$("qrZ").hidden) dessinerQR($("qrI"), lienDe(CLE)); });
 if (!CLE || CLE === CLE_INTEGREE) $("oublier").hidden = true;
 $("oublier").addEventListener("click", () => {
@@ -1712,15 +1741,38 @@ let themeChoisi = "auto"; try { themeChoisi = localStorage.getItem("placebu_them
 appliquerTheme(themeChoisi);
 $("theme").addEventListener("click", (e) => { const b = e.target.closest("[data-theme]"); if (!b) return; themeChoisi = b.dataset.theme;
   try { localStorage.setItem("placebu_theme", themeChoisi); } catch {} appliquerTheme(themeChoisi); });
-let presSeq = 0;
+// compte à rebours façon BeReal : délai pour valider après le début de la place (minutes, puis secondes les 3 dernières minutes)
+const DELAI_PRESENCE = 30;
+const parisSec = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"}).formatToParts(new Date()).map(x => [x.type, x.value])); return +p.hour * 3600 + +p.minute * 60 + +p.second; };
+function rebours(c) {
+  if (!c || presenceOk(c)) return null;
+  const r = reelles(c).map(x => mn(x.debut.slice(0, 5))).sort((a, b) => a - b)[0]; if (r === undefined) return null;
+  const now = parisSec(), deb = r * 60, fin = deb + DELAI_PRESENCE * 60;
+  if (now < deb) return {avant: true, txt: `à partir de ${hh(hm(r))}`};
+  const s = fin - now;
+  if (s <= 0) return {fini: true, txt: "délai dépassé"};
+  return {urgent: s <= 180, txt: s > 180 ? `${Math.ceil(s / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`};
+}
+function majRebours() {
+  const c = resaDuMoment(), t = rebours(c);
+  const b = $("presB"); if (b) b.querySelector(".presT").textContent = t && !t.avant ? `⏱ ${t.txt}` : "";
+  const z = $("presR"); if ($("fPres").hidden) return;
+  z.hidden = !t; if (!t) return;
+  z.className = "presR" + (t.urgent ? " urgent" : "") + (t.fini ? " fini" : "");
+  z.innerHTML = t.avant ? `<small>Validation</small><b>${esc(t.txt)}</b>` : t.fini ? `<b>Délai dépassé</b><small>valide quand même, la BU peut encore l'accepter</small>` : `<small>Il te reste</small><b>${esc(t.txt)}</b><small>pour scanner le QR code</small>`;
+}
+setInterval(majRebours, 1000);
+let presSeq = 0, presDemarrage = /[?&]presence=1/.test(location.search);
+if (presDemarrage) try { history.replaceState(null, "", location.pathname); } catch {}
+navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.presence && data) { if (page !== "acc") allerA("acc"); ouvrirPresence(); } });
 function ouvrirPresence() {
   if (!$("fPres").hidden) return;
   const c = resaDuMoment(), r = c ? reelles(c)[0] : null;
-  $("presC").innerHTML = c ? `<b>${esc(hh(c.debut))}–${esc(hh(c.fin))}</b> · place ${esc(nomCourt(r.place || ""))}${presence[c.id] ? ` · <span class="st s-ok">déjà validée à ${esc(hh(presence[c.id]))}</span>` : ""}`
+  $("presC").innerHTML = c ? `<b>${esc(hh(c.debut))}–${esc(hh(c.fin))}</b> · place ${esc(nomCourt(r.place || ""))}${presenceOk(c) ? ` · <span class="st s-ok">présence déjà validée</span>` : ""}`
     : `Pas de réservation en cours aujourd'hui : tu peux quand même scanner, mais rien ne sera noté.`;
   $("presC").dataset.c = c ? c.id : "";
   $("presO").hidden = true; $("presZ").hidden = true; $("presO").textContent = "Ouvrir la validation Affluences";
-  ouvrirFeuille("fPres");
+  ouvrirFeuille("fPres"); majRebours();
   // un autre de tes appareils a scanné le QR il y a moins de 15 min ? (téléphone sans caméra, ordinateur)
   const seq = ++presSeq;
   if (c) appel("presence_dernier").then((r) => {
@@ -1746,6 +1798,7 @@ $("fPres").querySelector("[data-fermer]").addEventListener("touchend", (e) => { 
 $("presO").addEventListener("click", () => {
   const id = $("presC").dataset.c; if (!id) return;
   presence[id] = data.paris_heure || hm(new Date().getHours() * 60 + new Date().getMinutes());
+  appel("presence_ok", {creneau_id: +id}).catch(() => {}); // plus de rappel pour ce créneau
   try { localStorage.setItem("placebu_presence", JSON.stringify(presence)); } catch {}
   setTimeout(() => { fermerFeuille("fPres"); rendre(); toast("Présence validée ✓"); }, 300);
 });
