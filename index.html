@@ -407,7 +407,10 @@ function rendre() {
                        : `Il note chaque place libérée pour ajuster cette durée tout seul (${ap.nb_obs}/20 observations pour commencer à apprendre).`) +
       " Il prend le morceau libre le plus long (1 h minimum), puis enchaîne jusqu'à couvrir toute ta plage."; }
   $("shotT").textContent = `Aujourd'hui, ${joli(auj, {weekday:"long", day:"numeric", month:"long"})} · ${hh(data.paris_heure || "")}`;
-  const actShot = (c) => `<button type="button" class="mini on" data-go="${esc(c.jour)}">Essayer maintenant</button><button type="button" class="mini" data-suppr="${esc(c.id)}">${c.statut === "reserve" ? "Retirer" : "Arrêter"}</button>`;
+  // Une fois réservé, plus aucun essai : on n'offre plus « Essayer maintenant ». « Arrêter » met le shotgun en pause sans effacer l'historique.
+  const actShot = (c) => c.statut === "reserve" ? `<span class="d">✓ Réservé : le robot ne fait plus d'essai sur ce créneau.</span>`
+    : c.shotgun ? `<button type="button" class="mini on" data-go="${esc(c.jour)}">Essayer maintenant</button><button type="button" class="mini" data-shot="${esc(c.id)}">Arrêter</button>`
+    : `<button type="button" class="mini on" data-shot="${esc(c.id)}">Relancer le shotgun</button><button type="button" class="mini" data-suppr="${esc(c.id)}">Supprimer</button>`;
   const crs = data.creneaux.filter(c => c.jour === auj);
   $("shotList").innerHTML = crs.length ? crs.map(c => carteCreneau(c, actShot)).join("") : `<li class="vide">Aucun shotgun en cours.<br>Choisis ta plage à droite et lance-le.</li>`;
   // composeur
