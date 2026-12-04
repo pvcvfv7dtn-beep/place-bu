@@ -108,7 +108,7 @@ main{max-width:1280px;margin:20px auto 0;padding:0 max(4vw,16px) 40px;display:gr
 .chip small{font-weight:400;opacity:.8}
 .hrow{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
-select,input[type=text],input[type=email],input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:16px;color:var(--ink)}
+select,input[type=text],input[type=email],input[type=url],input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:16px;color:var(--ink)}
 .duree{font-size:14px;color:var(--mute);padding-bottom:12px;white-space:nowrap}
 .choix{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:36px;align-items:center}
 .pick{display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:var(--sky);color:#06223a;font-weight:700;padding:4px 10px 4px 4px;font-size:14px;border:0;min-height:36px}
@@ -230,6 +230,11 @@ button,.tab,.chip,.j{-webkit-user-select:none;user-select:none;touch-action:mani
         <div class="ligne"><span>Mode simulation<br><small style="color:var(--mute)">Vérifie tout sans rien réserver</small></span><button type="button" class="sw light" id="simulation" role="switch" aria-checked="true" aria-label="Mode simulation"></button></div>
         <button class="btn" type="submit">Enregistrer</button>
         <div class="ligne" id="notifZ" hidden><span>Notifications<br><small id="notifS" style="color:var(--mute)">Place réservée, confirmation par e-mail demandée</small></span><button type="button" class="btn" id="notifB" style="width:auto;padding:0 16px">🔔 Activer</button></div>
+        <div id="confZ" style="border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px">
+          <span><b>Confirmation automatique</b><br><small id="confS" style="color:var(--mute)"></small></span>
+          <input type="url" id="confL" placeholder="Colle ici le lien « Confirmer » de l'e-mail Affluences" autocomplete="off" inputmode="url">
+          <button type="button" class="btn" id="confB">Confirmer et activer</button>
+        </div>
         <button class="btn" type="button" id="qrB" style="background:var(--soft);color:var(--ink);border:1px solid var(--line)">📱 Relier un autre appareil</button>
         <button class="btn" type="button" id="oublier" style="background:transparent;color:var(--mute);border:1px dashed var(--line)">Changer de profil sur cet appareil</button>
         <div id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div id="qrI" class="qr"></div><p style="margin:8px 0 0">Sur l'iPhone : 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « 📷 Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
@@ -445,6 +450,11 @@ function rendre() {
     $("email").value = r.email ?? ""; $("prenom").value = r.prenom ?? ""; $("nom").value = r.nom ?? "";
     $("defaut").value = (r.places_defaut || []).map(numDe).join(", "); setSw($("simulation"), r.simulation);
   }
+  { const j = r.confiance_jusqua ? new Date(r.confiance_jusqua) : null, attente = data.creneaux.some(c => (c.resas || []).some(x => x.a_confirmer && !x.simulee && c.jour >= auj));
+    $("confS").textContent = j ? `Active jusqu'au ${j.toLocaleDateString("fr-FR", {day: "numeric", month: "long"})} ✓ Les réservations du robot se confirment seules. Après cette date, refais-le avec le prochain e-mail Affluences.`
+      : "Inactive. Quand Affluences t'envoie un e-mail de confirmation, copie le lien du bouton « Confirmer » (appui long › Copier le lien) et colle-le ici : je confirme la réservation, puis les suivantes se confirmeront seules pendant 30 jours.";
+    $("confB").textContent = j ? "Renouveler avec ce lien" : "Confirmer et activer";
+    $("confZ").style.borderColor = !j && attente ? "var(--accent, #c60)" : ""; }
   $("journal").innerHTML = data.journal.length ? data.journal.map(l => `<li><b>${esc(new Date(l.ts).toLocaleString("fr-FR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}))}</b>${esc(l.message)}</li>`).join("") : "<li>Rien pour l'instant.</li>";
   majHoraire(); rendrePlan();
 }
@@ -488,6 +498,20 @@ $("notifB").addEventListener("click", async () => {
   } catch (err) { toast("Notifications : " + err.message); }
 });
 if (CLE) etatNotif().catch(() => {});
+// ---- confirmation automatique : le lien de l'e-mail Affluences fait du robot un « appareil de confiance » (30 jours)
+$("confB").addEventListener("click", async () => {
+  const lien = $("confL").value.trim();
+  if (!lien) return toast("Colle d'abord le lien du bouton « Confirmer » de l'e-mail Affluences.");
+  if (reglSale && !(await enregistrerReglages(true))) return;
+  $("confB").disabled = true;
+  try {
+    const r = await appel("confiance", {lien});
+    $("confL").value = "";
+    toast(`${r.confirmee ? "Réservation confirmée. " : ""}Confirmation automatique active jusqu'au ${new Date(r.jusqua).toLocaleDateString("fr-FR", {day: "numeric", month: "long"})} ✓`);
+    await charger();
+  } catch (err) { toast(err.message); }
+  finally { $("confB").disabled = false; }
+});
 // ---- QR codes de liaison (générés sur l'appareil, rien n'est envoyé ailleurs)
 const lienDe = (cle) => `${APP_URL}#cle=${cle}`;
 function dessinerQR(el, texte) { const q = qrcode(0, "M"); q.addData(texte); q.make(); el.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); }
