@@ -676,7 +676,7 @@ function rendreCal() {
   $("gcal").innerHTML = ["L","M","M","J","V","S","D"].map(x => `<div class="dw">${x}</div>`).join("") + cases.join("");
   const cr = data.creneaux.filter(c => c.jour === calSel).sort((a, b) => a.debut.localeCompare(b.debut));
   $("cJour").innerHTML = `<div class="jour">${esc(cap(joli(calSel)))}</div>` + (ferie(calSel) ? `<p class="aide ferieN">Jour férié (${esc(ferie(calSel))}) : la BU est en principe fermée.</p>` : "") + (cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>`
-    : `<div class="vide"><b>Rien de prévu</b>${calSel >= A ? `<button type="button" class="btn acc" id="cRes" style="margin-top:10px">＋ Réserver ce jour</button>` : ""}</div>`);
+    : `<div class="vide"><b>Rien de prévu</b></div>`);
 }
 document.querySelector(".seg").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (!b) return; vueAcc = b.dataset.vue; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); });
 $("gcal").addEventListener("click", (e) => { const b = e.target.closest("[data-cj]"); if (!b) return; calSel = b.dataset.cj; const d = parse(calSel); if (d.getMonth() !== calMois.getMonth()) calMois = new Date(d.getFullYear(), d.getMonth(), 1); rendreCal(); });
