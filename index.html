@@ -186,7 +186,11 @@ button,.tab,.chip,.j{-webkit-user-select:none;user-select:none;touch-action:mani
     <button class="tab" id="tRegl" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
   </div>
 </header>
-<section id="lier" class="sheet" style="max-width:560px;margin:24px auto;gap:10px;padding:24px"><h2>Relie cette app à ton robot</h2><p style="margin:0;color:var(--mute)">Sur ton Mac, ouvre « Mes places BU.html », va dans Réglages et clique « Installer sur mon téléphone ». Scanne le QR code avec l'appareil photo : l'app est reliée une fois pour toutes.</p></section>
+<section id="lier" class="sheet" style="max-width:560px;margin:24px auto;gap:12px;padding:24px"><h2>Relie cette app à ton robot</h2><p style="margin:0;color:var(--mute)">Sur ton Mac, ouvre « Mes places BU.html », va dans Réglages et clique « Installer sur mon téléphone ». Puis scanne le QR code affiché, ici :</p>
+<button class="btn" type="button" id="scanB">📷 Scanner le QR code</button>
+<div id="scanZ" hidden style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="scanV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:18%;border:3px solid var(--sky);border-radius:18px;box-shadow:0 0 0 999px #0007"></div></div>
+<p id="scanS" style="margin:0;font-size:14px;color:var(--mute)" role="status"></p>
+<details><summary style="font-size:14px;color:var(--mute)">Pas de caméra ? Colle le lien</summary><div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="lienI" placeholder="https://…#cle=…" style="flex:1"><button class="btn" type="button" id="lienB" style="width:auto;padding:0 16px">Relier</button></div></details></section>
 <div id="cnx" hidden><div class="box"><b id="cnxT"></b><div id="cnxS" style="font-size:14px"></div></div></div>
 
 <main>
@@ -220,7 +224,7 @@ button,.tab,.chip,.j{-webkit-user-select:none;user-select:none;touch-action:mani
         <button class="btn" type="submit">Enregistrer</button>
         <div class="ligne" id="notifZ" hidden><span>Notifications<br><small id="notifS" style="color:var(--mute)">Place réservée, confirmation par e-mail demandée</small></span><button type="button" class="btn" id="notifB" style="width:auto;padding:0 16px">🔔 Activer</button></div>
         <button class="btn" type="button" id="qrB" style="background:var(--soft);color:var(--ink);border:1px solid var(--line)" hidden>📱 Installer sur mon téléphone</button>
-        <div id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><img id="qrI" alt="QR code de liaison" style="width:220px;height:220px;image-rendering:pixelated;background:#fff;padding:10px;border-radius:12px"><p style="margin:8px 0 0">Scanne-le avec l'appareil photo de ton iPhone, ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ce code contient ta clé : ne le montre à personne.</p></div>
+        <div id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><img id="qrI" alt="QR code de liaison" style="width:220px;height:220px;image-rendering:pixelated;background:#fff;padding:10px;border-radius:12px"><p style="margin:8px 0 0">Première fois : scanne-le avec l'appareil photo de l'iPhone, ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « 📷 Scanner le QR code » pour la relier. Ce code contient ta clé : ne le montre à personne.</p></div>
       </form>
     </details>
     <details class="sheet" id="jrn">
@@ -552,6 +556,46 @@ $("simulation").addEventListener("click", () => { reglSale = true; enregistrerRe
 $("reglages").addEventListener("submit", (e) => { e.preventDefault(); document.activeElement?.blur(); enregistrerReglages(); });
 
 rendrePlan(); majHoraire();
+// ---- liaison par QR code scanné dans l'app (le stockage de l'app installée est séparé de Safari)
+function relier(texte) {
+  const m = String(texte).match(/cle=([0-9a-f]{20,})/);
+  if (!m) return false;
+  try { localStorage.setItem("placebu_cle", m[1]); } catch {}
+  $("scanS").textContent = "Reliée ✓ Chargement…"; setTimeout(() => location.replace(location.pathname), 400);
+  return true;
+}
+let flux = null;
+function arreterScan() { if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; } $("scanZ").hidden = true; $("scanB").hidden = false; }
+async function chargerJsQR() {
+  if (window.jsQR) return;
+  await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "jsqr.js"; sc.onload = ok; sc.onerror = () => ko(new Error("lecteur QR introuvable")); document.head.append(sc); });
+}
+$("scanB").addEventListener("click", async () => {
+  try {
+    $("scanS").textContent = "Ouverture de la caméra…";
+    await chargerJsQR();
+    flux = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});
+    const v = $("scanV"); v.srcObject = flux; await v.play();
+    $("scanZ").hidden = false; $("scanB").hidden = true; $("scanS").textContent = "Vise le QR code affiché sur ton Mac.";
+    const cv = document.createElement("canvas"), ctx = cv.getContext("2d", {willReadFrequently: true});
+    const tour = () => {
+      if (!flux) return;
+      if (v.readyState >= 2 && v.videoWidth) {
+        const k = Math.min(1, 640 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+        ctx.drawImage(v, 0, 0, cv.width, cv.height);
+        const q = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: "dontInvert"});
+        if (q) { if (relier(q.data)) { arreterScan(); return; } $("scanS").textContent = "Ce QR code n'est pas celui de Place BU."; }
+      }
+      requestAnimationFrame(tour);
+    };
+    tour();
+  } catch (err) {
+    arreterScan();
+    $("scanS").textContent = err.name === "NotAllowedError" ? "Caméra refusée : autorise-la dans Réglages iPhone › Place BU (ou Safari › Caméra), ou colle le lien ci-dessous."
+      : "Impossible d'ouvrir la caméra (" + err.message + "). Colle le lien ci-dessous.";
+  }
+});
+$("lienB").addEventListener("click", () => { if (!relier($("lienI").value)) $("scanS").textContent = "Ce lien ne contient pas de clé Place BU."; });
 if (!CLE) { $("lier").classList.add("vu"); document.querySelector("main").hidden = true; document.querySelector(".tabs").hidden = true; $("robot").disabled = true; $("robotS").textContent = "Pas encore reliée"; $("resume").textContent = "Il reste une étape pour relier l'app à ton robot."; }
 else charger().catch((err) => {
   $("robotS").textContent = "Non connecté";
