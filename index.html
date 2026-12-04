@@ -336,18 +336,15 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .avPlus input{position:absolute;inset:0;opacity:0;border:0;padding:0;margin:0;width:100%;height:100%;font-size:16px;caret-color:transparent;background:transparent}
 .avPlus:focus-within{border-color:var(--sky);color:var(--sky)}
 #planJW{-webkit-touch-callout:none}
-.loupe{position:fixed;z-index:40;pointer-events:none;border-radius:26px;overflow:hidden;background:var(--room);
-  opacity:0;transform:scale(.6);transform-origin:50% 100%;transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1.25);
-  box-shadow:0 18px 40px #0f1f3640,0 2px 8px #0f1f3626,inset 0 0 0 .5px #ffffffaa}
-.loupe.vu{opacity:1;transform:none}
-.loupe>svg{position:absolute;left:0;top:0;max-width:none}
-/* « liquid glass » : bord épais translucide qui floute et sature ce qu'il recouvre, reflets clairs en haut, ombre en bas */
-.loupe::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:7px;
-  background:linear-gradient(160deg,#ffffffcc 0%,#ffffff33 30%,#ffffff10 55%,#ffffff40 80%,#ffffffaa 100%);
+/* plan zoomé : le cadre devient une loupe, bord « liquid glass » */
+#planJW.zoom{z-index:2;transition:box-shadow .25s}
+#planJW::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:7px;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:linear-gradient(160deg,#ffffffd0 0%,#ffffff3a 30%,#ffffff12 55%,#ffffff44 80%,#ffffffb0 100%);
   -webkit-backdrop-filter:blur(5px) saturate(190%) brightness(1.08);backdrop-filter:blur(5px) saturate(190%) brightness(1.08);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   box-shadow:inset 0 1.5px 1px #ffffffee,inset 0 -1.5px 2px #0f1f3633}
-.loupe::before{content:"";position:absolute;inset:7px;border-radius:20px;z-index:1;box-shadow:inset 0 0 14px #0f1f361f,inset 0 0 0 .5px #0f1f3622}
+#planJW.zoom::after{opacity:1}
+#planJW.zoom{box-shadow:0 14px 34px #0f1f3633,0 2px 8px #0f1f361f}
 </style>
 </head>
 <body>
@@ -812,27 +809,27 @@ $("planDots").addEventListener("pointerup", finFrotte); $("planDots").addEventLi
 $("planDots").addEventListener("click", e => { if (Date.now() - (finFrotte.der || 0) < 300) return; const b = e.target.closest("[data-dec]"); if (!b) return; const n = +b.dataset.dec; if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); });
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
-// loupe : appui maintenu 1 s sur le plan → zoom autour du doigt dans un rectangle (1/3 largeur × 1/3 hauteur), bord « liquid glass »
+// loupe : appui maintenu 1 s → tout le cadre du plan zoome autour du doigt ; en gardant le doigt posé,
+// glisser (gauche, droite, haut, bas, diagonale) déplace le zoom dans ce sens, sans sortir du plan. Lâcher = vue normale.
 const LOUPE_Z = 2.6;
 let loupe = null;
 function ouvrirLoupe(x, y) {
   const svg = $("planL"), r = svg.getBoundingClientRect();
-  const el = document.createElement("div"); el.className = "loupe"; el.setAttribute("aria-hidden", "true");
-  const c = svg.cloneNode(true); c.removeAttribute("id"); c.style.width = r.width * LOUPE_Z + "px"; c.style.height = r.height * LOUPE_Z + "px";
-  el.appendChild(c); document.body.appendChild(el);
-  loupe = {el, c}; g0 = null; placerLoupe(x, y);
-  requestAnimationFrame(() => el.classList.add("vu"));
+  loupe = {svg, r, x0: x, y0: y, fx: x - r.left, fy: y - r.top};
+  g0 = null; svg.style.transformOrigin = "0 0"; carte.classList.add("zoom");
+  svg.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1.1)"; placerLoupe(x, y);
+  setTimeout(() => { if (loupe) svg.style.transition = "transform .06s linear"; }, 260);
   try { navigator.vibrate?.(10); } catch {}
 }
 function placerLoupe(x, y) {
   if (!loupe) return;
-  const W = Math.round(innerWidth / 3), H = Math.round(innerHeight / 3), r = $("planL").getBoundingClientRect();
-  let L = Math.min(Math.max(8, x - W / 2), innerWidth - W - 8), T = y - H - 28;
-  if (T < 8) T = Math.min(y + 28, innerHeight - H - 8);
-  Object.assign(loupe.el.style, {width: W + "px", height: H + "px", left: L + "px", top: T + "px"});
-  loupe.c.style.transform = `translate(${W / 2 - (x - r.left) * LOUPE_Z}px, ${H / 2 - (y - r.top) * LOUPE_Z}px)`;
+  const {r, x0, y0, fx, fy} = loupe, W = r.width, H = r.height, Z = LOUPE_Z;
+  // point du plan à garder sous le point d'appui : il avance dans le sens du glissement
+  const k = 1.6, cx = fx + (x - x0) * k, cy = fy + (y - y0) * k, sx = x0 - r.left, sy = y0 - r.top;
+  const tx = Math.min(0, Math.max(W - Z * W, sx - Z * cx)), ty = Math.min(0, Math.max(H - Z * H, sy - Z * cy));
+  loupe.svg.style.transform = `translate(${tx}px, ${ty}px) scale(${Z})`;
 }
-function fermerLoupe() { if (!loupe) return; const el = loupe.el; loupe = null; el.classList.remove("vu"); setTimeout(() => el.remove(), 180); }
+function fermerLoupe() { if (!loupe) return; const s = loupe.svg; loupe = null; carte.classList.remove("zoom"); s.style.transition = "transform .25s ease-out"; s.style.transform = ""; setTimeout(() => { if (!loupe) s.style.transition = ""; }, 260); }
 carte.addEventListener("touchmove", e => { if (loupe && e.cancelable) e.preventDefault(); }, {passive: false}); // pas de défilement pendant la loupe
 carte.addEventListener("contextmenu", e => e.preventDefault());
 
@@ -1183,6 +1180,15 @@ $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
 function allerA(p) { voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0}); }
 $("tAcc").addEventListener("click", () => allerA("acc"));
+// barre du bas : on réagit dès que le doigt se lève (iOS avale parfois le « click » juste après un glissement ou pendant l'inertie)
+let navT = null;
+$("nav").addEventListener("touchstart", e => { const t = e.changedTouches[0]; navT = {x: t.clientX, y: t.clientY, b: e.target.closest("button")}; }, {passive: true});
+$("nav").addEventListener("touchend", e => {
+  const t = e.changedTouches[0], s = navT; navT = null;
+  if (!s?.b || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 14) return;
+  if (e.cancelable) e.preventDefault(); // évite le second « click » natif
+  s.b.click();
+}, {passive: false});
 $("tRegl").addEventListener("click", () => allerA("regl"));
 $("tShot").addEventListener("click", () => allerA("shot"));
 $("etat").addEventListener("click", () => allerA("regl"));
