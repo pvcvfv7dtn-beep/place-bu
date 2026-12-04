@@ -885,6 +885,7 @@ function feries(an) {
 const ferie = (j) => feries(+j.slice(0, 4))[j] || null;
 // réservations des autres profils ce jour-là (profil principal seulement)
 function autresDuJour(j) {
+  if (!data.profil?.admin) return ""; // la liste détaillée du calendrier reste réservée au profil principal ; le plan est visible par tous
   const l = (data.autres || []).filter(x => x.jour === j);
   if (!l.length) return "";
   return `<div class="jour" style="margin-top:14px">Autres profils</div><div class="card" style="padding-top:2px;padding-bottom:2px">${l.map(x =>
