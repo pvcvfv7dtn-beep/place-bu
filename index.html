@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Place BU</title>
 <meta name="theme-color" content="#0f1f36">
+<script>try{var t=localStorage.getItem("placebu_theme");if(t==="clair"||t==="fonce")document.documentElement.style.colorScheme=t==="clair"?"light":"dark"}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -374,6 +375,13 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 #fPres{touch-action:none;overscroll-behavior:contain}
 #fPres .fermer{touch-action:manipulation;position:relative}#fPres .fermer::after{content:"";position:absolute;inset:-14px}
 html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
+.copMenu{border:1px solid var(--line);border-radius:12px;padding:0 12px}.copMenu summary{padding:10px 0;cursor:pointer;font-size:14.5px;list-style:none}.copMenu summary::after{content:" ⌄";color:var(--mute)}
+.copMenu summary span{font-weight:600}.copCoches{display:grid;gap:2px;padding:0 0 8px;max-height:220px;overflow:auto}
+.copC{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}.copC input{width:20px;height:20px;accent-color:var(--acc)}.copC .av{width:28px;height:28px;font-size:15px}
+.copL{display:grid;gap:8px}.copLi{display:flex;align-items:center;gap:10px}.copLi small{display:block;color:var(--mute);font-size:13px}.copLi .av{width:34px;height:34px}
+.pion.mini .pbord{stroke-width:2}.pion.mini .pemo{font-size:19px}.pion.mini .plet{font-size:15px}.copPlus{font:800 15px Inter,sans-serif;fill:var(--skyd);dominant-baseline:central}
+.testN{font-size:12.5px;color:var(--mute)}
+.copB{pointer-events:none}
 </style>
 </head>
 <body>
@@ -401,7 +409,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
       <div class="card" style="padding:12px 10px">
         <div class="mois" style="padding:0 4px 8px"><button type="button" class="ico" id="cPrec" aria-label="Mois précédent">‹</button><b id="cMois"></b><button type="button" class="ico" id="cSuiv" aria-label="Mois suivant">›</button></div>
         <div class="gcal" id="gcal"></div>
-        <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-part"></i>Incomplet</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
+        <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-sim"></i>Testé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-part"></i>Incomplet</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
       </div>
       <div id="cJour" class="page"></div>
     </div>
@@ -476,6 +484,11 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
         <div class="sauveL"><div class="sauve" id="sauve" aria-live="polite"></div><button type="button" class="btn" id="sauveB" hidden style="min-height:38px">Enregistrer</button></div>
       </div>
       <button type="button" class="row" id="favB"><span>Places favorites<small id="favS">Aucune</small></span><span class="chev">›</span></button>
+      <button type="button" class="row" id="copR" aria-expanded="false"><span>Places favorites des copains<small id="copS">Aucune</small></span><span class="chev" id="copE">›</span></button>
+      <div class="sous" id="copZ" hidden>
+        <details class="copMenu"><summary>Afficher : <span id="copQui"></span></summary><div id="copCoches" class="copCoches"></div></details>
+        <div id="copL" class="copL"></div>
+      </div>
     </div>
 
     <div class="grp">Robot</div>
@@ -505,6 +518,8 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 
     <div class="grp">Appareils et profils</div>
     <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <div class="row" style="border-top:0;flex-wrap:wrap"><span>Thème<small>Sur cet appareil</small></span>
+        <div class="seg themeSeg" id="theme" role="tablist" aria-label="Thème" style="flex:1;min-width:220px"><button type="button" role="tab" data-theme="clair">☀️ Clair</button><button type="button" role="tab" data-theme="fonce">🌙 Foncé</button><button type="button" role="tab" data-theme="auto">📱 Appareil</button></div></div>
       <button type="button" class="row" id="qrB"><span>Relier un autre appareil<small>QR code à scanner depuis l'autre téléphone</small></span><span class="chev">›</span></button>
       <div class="sous" id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div><div id="qrI" class="qr"></div></div><p class="aide">Sur l'iPhone : la 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
       <button type="button" class="row" id="scan2B"><span>Scanner un QR code<small>Pour passer ce téléphone sur un autre profil</small></span><span class="chev">📷</span></button>
@@ -651,10 +666,33 @@ function rendrePlan() {
       <rect x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>
       ${rang >= 0 ? `<circle class="rang" cx="${st.x+st.w-6}" cy="${st.y+2}" r="11"/><text class="rangt" x="${st.x+st.w-6}" y="${st.y+2}">${rang+1}</text>` : ""}</g>`;
   }).join("");
-  $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}`;
+  $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}${planPour === "fav" ? `<g class="copB">${SIEGES.map(badgeCopains).join("")}</g>` : ""}`;
   $("choix").innerHTML = choix.length ? choix.map((n, i) => `<button type="button" class="pick" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}"><i>${i+1}</i>Place ${esc(n)} <span>✕</span></button>`).join("")
     : `<span class="aide">Aucune place choisie.</span>`;
 }
+// ---- places favorites des copains (prénom, avatar, places : rien d'autre n'est partagé)
+let copMasques = new Set(), copTout = new Set(); try { copMasques = new Set(JSON.parse(localStorage.getItem("placebu_copains_masques") || "[]")); } catch {}
+const copVisibles = () => (data?.favoris_autres || []).filter(f => !copMasques.has(String(f.pid)));
+function badgeCopains(st) {
+  const qui = copVisibles().filter(f => (f.places || []).map(numDe).includes(String(st.num)));
+  if (!qui.length) return "";
+  return avatarSvg(qui[0].avatar, qui[0].prenom, st.x + 13, st.y - 3, 14, "mini") + (qui.length > 1 ? `<text class="copPlus" x="${st.x + 30}" y="${st.y - 5}">+${qui.length - 1}</text>` : "");
+}
+function rendreCopains() {
+  const L = data?.favoris_autres || [];
+  const vis = copVisibles();
+  $("copS").textContent = !L.length ? "Personne n'a encore choisi de favorites" : `${vis.length} sur ${L.length} affiché${L.length > 1 ? "s" : ""}`;
+  $("copR").hidden = false;
+  $("copQui").textContent = vis.length === L.length ? "tout le monde" : vis.length ? vis.map(f => f.prenom).join(", ") : "personne";
+  $("copCoches").innerHTML = L.map(f => `<label class="copC"><input type="checkbox" data-cop="${esc(f.pid)}"${copMasques.has(String(f.pid)) ? "" : " checked"}>${avatarHtml(f.avatar, f.prenom, "")}<span>${esc(f.prenom)}</span></label>`).join("") || `<span class="aide">Aucun copain avec des favorites.</span>`;
+  $("copL").innerHTML = vis.map(f => { const pl = (f.places || []).map(numDe), tout = copTout.has(String(f.pid)), v = tout ? pl : pl.slice(0, 3);
+    return `<div class="copLi">${avatarHtml(f.avatar, f.prenom, "")}<span style="flex:1"><b>${esc(f.prenom)}</b><small>${v.map(n => `place ${esc(n)}`).join(" · ")}</small></span>${pl.length > 3 ? `<button type="button" class="mini" data-coptout="${esc(f.pid)}">${tout ? "Moins" : `+${pl.length - 3}`}</button>` : ""}</div>`; }).join("")
+    || (L.length ? `<p class="aide" style="margin:0">Coche des noms dans le menu pour voir leurs places.</p>` : "");
+}
+$("copR").addEventListener("click", () => { $("copZ").hidden = !$("copZ").hidden; $("copE").textContent = $("copZ").hidden ? "›" : "⌄"; $("copR").setAttribute("aria-expanded", String(!$("copZ").hidden)); });
+$("copCoches").addEventListener("change", (e) => { const c = e.target.closest("[data-cop]"); if (!c) return; if (c.checked) copMasques.delete(c.dataset.cop); else copMasques.add(c.dataset.cop);
+  try { localStorage.setItem("placebu_copains_masques", JSON.stringify([...copMasques])); } catch {} rendreCopains(); });
+$("copL").addEventListener("click", (e) => { const b = e.target.closest("[data-coptout]"); if (!b) return; const k = b.dataset.coptout; if (copTout.has(k)) copTout.delete(k); else copTout.add(k); rendreCopains(); });
 function basculerPlace(num) { const i = choix.indexOf(num); if (i >= 0) choix.splice(i, 1); else choix.push(num); rendrePlan(); }
 $("plan").addEventListener("click", (e) => { const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculerPlace(g.dataset.num); });
 $("plan").addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculerPlace(g.dataset.num); });
@@ -696,7 +734,7 @@ function statut(c) {
   if (reelles(c).length && presence[c.id]) return ["Présence validée ✓", "s-ok"];
   if (reelles(c).length && manque(c).length) return ["Incomplet", "s-part"];
   if (reelles(c).length) return aConfirmer(c) ? ["À confirmer", "s-warn"] : ["Réservé ✓", "s-ok"];
-  if ((c.resas || []).length || c.statut === "simule") return ["Test réussi", "s-sim"];
+  if ((c.resas || []).length || c.statut === "simule") return ["Testé", "s-sim"];
   if (c.jour === auj() && c.shotgun) return ["Shotgun en cours", "s-wait"];
   if (c.statut === "echec") return ["Pas de place", "s-ko"];
   if (c.jour === auj()) return ["Pas d'essai prévu", "s-ko"];
@@ -735,7 +773,7 @@ function rendre() {
   $("pill").textContent = !r.actif ? "Robot en pause" : r.simulation ? "Mode test" : "● Robot actif";
   $("etatS").textContent = !r.actif ? "Rien ne sera réservé" : `Prochain passage : cette nuit à minuit (${court(plus(A, 8))})${shotAuj ? " · shotgun en cours" : ""}`;
   // pages
-  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("pShot").hidden = page !== "shot"; $("fab").hidden = page !== "acc";
+  $("pAccueil").hidden = page !== "acc"; $("pRegl").hidden = page !== "regl"; $("pShot").hidden = page !== "shot"; $("fab").hidden = page !== "acc"; $("fab").textContent = data?.reglages?.simulation ? "＋ Tester" : "＋ Réserver";
   $("tAcc").setAttribute("aria-selected", String(page === "acc")); $("tRegl").setAttribute("aria-selected", String(page === "regl")); $("tShot").setAttribute("aria-selected", String(page === "shot"));
   rendreAlertes(); rendreListe(); rendreVue(); rendreReglages(); rendreShot(); rendrePlanJour();
   if (detId != null) rendreDetail();
@@ -1212,10 +1250,11 @@ function rendreRes() {
   if (ouverts.length) lignes.push(`<b>${fmt(ouverts)}</b> : déjà ouvert${ouverts.length > 1 ? "s" : ""}, ${r.actif ? "essai tout de suite" : "essai dès que tu actives le robot"}.`);
   if (futurs.length) lignes.push(`<b>${fmt(futurs)}</b> : à minuit, 7 jours avant.`);
   if (J.length && !aujSeul && sw($("oShot"))) lignes.push("Si c'est complet, le robot réessaie le jour même.");
-  if (J.length && r.simulation) lignes.push("Mode test : rien ne sera réservé pour de vrai.");
+  if (J.length && r.simulation) lignes.push(`<small class="testN">Mode test : rien n'est réservé. Décoche « Mode test » dans les Réglages pour faire une vraie réservation.</small>`);
   $("recap").innerHTML = lignes.length ? lignes.join("<br>") : "Choisis au moins un jour.";
   $("go").disabled = !J.length || d <= 0 || d > 720 || (res.ou === "plan" && !res.places.length);
-  $("go").textContent = !J.length ? "Choisis au moins un jour" : aujSeul ? "Lancer le shotgun" : `Programmer ${pl(J.length, "réservation")}`;
+  $("go").textContent = !J.length ? "Choisis au moins un jour" : r.simulation ? (aujSeul ? "Tester le shotgun" : `Programmer ${pl(J.length, "test")}`) : aujSeul ? "Lancer le shotgun" : `Programmer ${pl(J.length, "réservation")}`;
+  $("fResT").textContent = r.simulation ? "Test" : "Réserver";
 }
 $("cal").addEventListener("click", (e) => {
   const w = e.target.closest("[data-dow]"), A = auj();
@@ -1261,8 +1300,8 @@ $("go").addEventListener("click", async () => {
     if (autres.length) await appel("ajouter", {jours: autres, debut: res.a, fin: res.b, places, toute_place: toute, shotgun: shotAutres});
     fermerFeuille("fRes");
     const essais = [...(res.jours.has(A) ? [A] : []), ...(r.actif ? autres.filter(estOuvert) : [])];
-    if (essais.length) { toast(`Programmé ✓ Essai immédiat sur ${pl(essais.length, "jour")}…`); for (const j of essais) await appel("lancer", {mode: "maintenant", date: j}); }
-  }, `${pl(J.length, "réservation programmée", "réservations programmées")} ✓${r.actif ? "" : " Active le robot pour qu'il réserve."}`);
+    if (essais.length) { toast(`${r.simulation ? "Test programmé" : "Programmé"} ✓ Essai immédiat sur ${pl(essais.length, "jour")}…`); for (const j of essais) await appel("lancer", {mode: "maintenant", date: j}); }
+  }, r.simulation ? `${pl(J.length, "test programmé", "tests programmés")} ✓` : `${pl(J.length, "réservation programmée", "réservations programmées")} ✓${r.actif ? "" : " Active le robot pour qu'il réserve."}`);
   if (!ok) rendreRes();
 });
 
@@ -1278,6 +1317,7 @@ function rendreReglages() {
   majSauve();
   const fav = (r.places_defaut || []).map(numDe);
   $("favS").textContent = fav.length ? `${fav.join(", ")} · utilisées quand tu choisis « Mes favorites »` : "Aucune · choisis-les une fois sur le plan";
+  rendreCopains();
   setSw($("robot"), r.actif); setSw($("simulation"), r.simulation);
   const j = r.confiance_jusqua ? new Date(r.confiance_jusqua) : null;
   $("confS").textContent = j ? `Active jusqu'au ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}` : "Inactive · colle le lien d'un e-mail Affluences";
@@ -1663,6 +1703,15 @@ function resaDuMoment() {
   const cr = data.creneaux.filter(c => c.jour === A && reelles(c).length && mn(c.fin) > now).sort((a, b) => a.debut.localeCompare(b.debut));
   return cr.find(c => mn(c.debut) - 30 <= now) || cr[0] || null;
 }
+// ---- thème : clair, foncé ou celui de l'appareil (enregistré sur ce téléphone seulement)
+function appliquerTheme(t) {
+  document.documentElement.style.colorScheme = t === "clair" ? "light" : t === "fonce" ? "dark" : "";
+  for (const b of $("theme").querySelectorAll("[data-theme]")) b.setAttribute("aria-selected", String(b.dataset.theme === t));
+}
+let themeChoisi = "auto"; try { themeChoisi = localStorage.getItem("placebu_theme") || "auto"; } catch {}
+appliquerTheme(themeChoisi);
+$("theme").addEventListener("click", (e) => { const b = e.target.closest("[data-theme]"); if (!b) return; themeChoisi = b.dataset.theme;
+  try { localStorage.setItem("placebu_theme", themeChoisi); } catch {} appliquerTheme(themeChoisi); });
 let presSeq = 0;
 function ouvrirPresence() {
   if (!$("fPres").hidden) return;
