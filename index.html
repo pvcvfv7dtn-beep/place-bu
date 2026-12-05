@@ -418,6 +418,9 @@ html.enTour,html.enTour body{overflow:hidden}
 @keyframes tgT{0%,100%{transform:scale(1)}40%{transform:scale(.8)}}
 @keyframes tgA{0%,100%{transform:scale(1)}15%,70%{transform:scale(.82)}}
 @keyframes tgR{0%,15%{opacity:0;transform:scale(.5)}20%{opacity:1}70%{opacity:0;transform:scale(3)}100%{opacity:0}}
+
+.numF{display:flex;gap:8px;margin:0 0 10px}.numF input{flex:1;min-width:0}.numF .btn{min-height:44px;padding:0 14px}
+.shPl{display:flex;align-items:center;gap:10px}.shPl input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);text-align:right;padding:6px 0}.shPl input:focus{outline:none}
 </style>
 </head>
 <body>
@@ -474,6 +477,10 @@ html.enTour,html.enTour body{overflow:hidden}
       <button type="button" class="shGo" id="shGo" aria-label="Shotgun maintenant"><span class="shGoT">SHOTGUN</span><span class="shGoS" id="shGoS"></span></button>
     </div>
     <div class="shWarn" id="shWarn" hidden></div>
+
+    <div class="ioH">Ma place</div>
+    <div class="ioG"><div class="ioR shPl"><span>Place</span><input type="text" id="shP" inputmode="numeric" autocomplete="off" placeholder="N'importe où" aria-label="Numéro de place pour le shotgun"><button type="button" class="ioLien" id="shPlan" aria-label="Choisir sur le plan">🗺️ Plan</button></div></div>
+    <div class="ioF" id="shPS">Tape un numéro (ou plusieurs, séparés par des virgules) ou choisis sur le plan. Vide : n'importe quelle place libre.</div>
 
     <div class="ioH ioHx"><span>Mes horaires</span><button type="button" class="ioLien" id="shMod">Modifier</button></div>
     <div class="ioG"><div id="shFav"></div>
@@ -630,7 +637,7 @@ html.enTour,html.enTour body{overflow:hidden}
 <div class="voile" id="fPlan" hidden><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="fPlanT">
   <div class="poignee"><h2 id="fPlanT">Choisir des places</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">✕</button></div>
   <p class="aide" id="planAide" style="margin-bottom:10px">Touche les places dans ton ordre de préférence. En pointillés : places non réservables.</p>
-  <div class="choix" id="choix" style="margin-bottom:10px"></div>
+  <form class="numF" id="numF"><input type="text" id="numI" inputmode="numeric" autocomplete="off" placeholder="N° de place (ex. 130)"><button type="submit" class="btn ghost">Ajouter</button></form><div class="choix" id="choix" style="margin-bottom:10px"></div>
   <div class="planwrap"><svg class="plan" id="plan" viewBox="30 350 1300 1215" role="group" aria-label="Plan de la grande salle, 3e étage"></svg></div>
   <button type="button" class="btn big" id="planOk" style="margin-top:12px">Valider</button>
 </div></div>
@@ -750,14 +757,25 @@ function basculerPlace(num) { const i = choix.indexOf(num); if (i >= 0) choix.sp
 $("plan").addEventListener("click", (e) => { if (planPour === "cop") return; const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculerPlace(g.dataset.num); });
 $("plan").addEventListener("keydown", (e) => { if (planPour === "cop") return; if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculerPlace(g.dataset.num); });
 $("choix").addEventListener("click", (e) => { const p = e.target.closest(".pick"); if (p) basculerPlace(p.dataset.num); });
-function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : pour === "cop" ? "Favorites des copains" : "Places pour cette réservation";
-  const lect = pour === "cop"; $("planOk").hidden = lect; $("choix").hidden = lect; $("planAide").textContent = lect ? "Les 3 places préférées de chaque copain coché (choisis qui afficher dans Réglages)." : "Touche les places dans ton ordre de préférence. En pointillés : places non réservables.";
+function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : pour === "cop" ? "Favorites des copains" : pour === "shot" ? "Ma place pour le shotgun" : "Places pour cette réservation";
+  const lect = pour === "cop"; $("planOk").hidden = lect; $("choix").hidden = lect; $("numF").hidden = lect; $("numI").value = ""; $("planAide").textContent = lect ? "Les 3 places préférées de chaque copain coché (choisis qui afficher dans Réglages)." : "Touche les places dans ton ordre de préférence. En pointillés : places non réservables.";
   rendrePlan(); ouvrirFeuille("fPlan"); }
 $("planOk").addEventListener("click", async () => {
   if (planPour === "fav") {
     let def; try { def = ids(choix); } catch (err) { return toast(err.message); }
     if (await enregistrerReglages({places_defaut: def}, "Places favorites enregistrées ✓")) fermerFeuille("fPlan");
+  } else if (planPour === "shot") { shPlaces = [...choix]; sauverShP(); fermerFeuille("fPlan"); rendreShP();
   } else { res.places = [...choix]; res.ou = choix.length ? "plan" : res.ou === "plan" ? defautOu() : res.ou; fermerFeuille("fPlan"); rendreRes(); }
+});
+// ajouter une place en tapant son numéro (comme un appui sur le plan)
+$("numF").addEventListener("submit", (e) => { e.preventDefault();
+  const dispo = new Set((data?.places || []).map(p => norm(p.numero)));
+  for (const n of $("numI").value.split(/[\s,;]+/).map(norm).filter(Boolean)) {
+    if (!dispo.has(n)) { toast(`La place ${n} n'existe pas ou n'est pas réservable.`); continue; }
+    if (!choix.includes(n)) choix.push(n);
+  }
+  $("numI").value = ""; rendrePlan();
+  const el = document.querySelector(`#plan [data-num="${CSS.escape(choix[choix.length - 1] || "")}"]`); el?.scrollIntoView({block: "center", behavior: "smooth"});
 });
 
 // ---- feuilles (bottom sheets)
@@ -972,10 +990,11 @@ function calePage() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) re
 addEventListener("resize", calePage);
 const planEl = $("planJ"); document.body.appendChild(planEl); // hors de <main> : écran fixe indépendant
 let surPlan = false, planOcc = false, planSeq = 0;
-function voirPlan(v) {
+function voirPlan(v, garderJour) {
   v = !!v && page === "acc"; if (v === surPlan) return;
   surPlan = v; planOcc = true; const my = ++planSeq; setTimeout(() => { if (my === planSeq) planOcc = false; }, 520);
-  if (v) { planEl.scrollTop = 0;
+  if (v && garderJour) { /* retour depuis un autre onglet : même jour qu'avant */ }
+  else if (v) { planEl.scrollTop = 0;
     // depuis le calendrier : ouvrir le plan sur le jour sélectionné (s'il est dans la fenêtre 0..PLAN_MAX)
     let cible = 0;
     if (vueAcc === "cal" && calSel) { for (let i = 0; i <= PLAN_MAX; i++) if (plus(auj(), i) === calSel) { cible = i; break; } }
@@ -1439,7 +1458,11 @@ $("agN").onclick = async () => { if (!confirm("Créer un nouveau lien ? Les agen
 
 $("jrnR").addEventListener("click", () => { $("journal").hidden = !$("journal").hidden; });
 $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hidden; });
-function allerA(p) { voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0}); }
+let planAuRetour = false;
+function allerA(p) { const etaitPlan = surPlan && page === "acc";
+  if (p !== "acc") planAuRetour = etaitPlan || (planAuRetour && page !== "acc");
+  voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0});
+  if (p === "acc" && planAuRetour && tourI < 0) { planAuRetour = false; voirPlan(true, true); } }
 // réappuyer sur « Mes places » quand on y est déjà : bascule Liste ⇄ Calendrier (si le plan est ouvert, on le ferme d'abord)
 $("tAcc").addEventListener("click", () => {
   if (page === "acc" && !surPlan) { vueAcc = vueAcc === "liste" ? "cal" : "liste"; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); scrollTo({top: 0, behavior: "smooth"}); return; }
@@ -1497,9 +1520,22 @@ function rendreShot() {
   $("shWarn").hidden = !w.length; $("shWarn").className = "ioF shWarn"; $("shWarn").innerHTML = w.map(esc).join("<br>");
   const cr = data.creneaux.filter(c => c.jour === A).sort((x, y) => x.debut.localeCompare(y.debut));
   rendreAutre();
+  rendreShP();
   $("shAuj").innerHTML = cr.length ? `<div class="ioG">${cr.map(ligne).join("")}</div>` : `<div class="ioF">Rien pour aujourd'hui.</div>`;
   tickShot();
 }
+// place(s) visée(s) par le shotgun (vide = n'importe où)
+let shPlaces = []; try { shPlaces = JSON.parse(localStorage.getItem("placebu_shot_places") || "[]"); } catch {}
+const sauverShP = () => { try { localStorage.setItem("placebu_shot_places", JSON.stringify(shPlaces)); } catch {} };
+function rendreShP() { if (document.activeElement !== $("shP")) $("shP").value = shPlaces.join(", ");
+  $("shPS").textContent = shPlaces.length ? `Le robot vise ${shPlaces.length > 1 ? "les places " + shPlaces.join(", ") + " dans cet ordre" : "la place " + shPlaces[0]}, sinon n'importe quelle place libre.` : "Tape un numéro (ou plusieurs, séparés par des virgules) ou choisis sur le plan. Vide : n'importe quelle place libre."; }
+$("shP").addEventListener("change", () => {
+  const dispo = new Set((data?.places || []).map(p => norm(p.numero))), out = [];
+  for (const n of $("shP").value.split(/[\s,;]+/).map(norm).filter(Boolean)) { if (!dispo.has(n)) { toast(`La place ${n} n'existe pas ou n'est pas réservable.`); continue; } if (!out.includes(n)) out.push(n); }
+  shPlaces = out; sauverShP(); $("shP").blur(); rendreShP();
+});
+$("shP").addEventListener("keydown", (e) => { if (e.key === "Enter") $("shP").blur(); });
+$("shPlan").addEventListener("click", () => ouvrirPlan("shot", shPlaces));
 async function lancerShot(a, b) {
   const A = auj(), r = data.reglages, d0 = mn(debutShot()), debut = hm(Math.max(mn(a), d0));
   if (!r.email && !r.simulation) { toast("Renseigne d'abord ton e-mail universitaire dans Réglages."); return; }
@@ -1507,7 +1543,8 @@ async function lancerShot(a, b) {
   shEnvoi = true; $("shGo").classList.add("envoi"); tickShot(); navigator.vibrate?.(30);
   toast(`Shotgun lancé : ${hh(debut)} → ${hh(b)}…`);
   await action(async () => {
-    await appel("ajouter", {jours: [A], debut, fin: b, places: [], toute_place: true, shotgun: true});
+    let places = []; try { places = shPlaces.length ? ids(shPlaces) : []; } catch { places = []; }
+    await appel("ajouter", {jours: [A], debut, fin: b, places, toute_place: true, shotgun: true});
     await appel("lancer", {mode: "maintenant", date: A});
   }, "Essai terminé : regarde le résultat ci-dessous.");
   shEnvoi = false; $("shGo").classList.remove("envoi"); rendreShot();
