@@ -430,6 +430,10 @@ html.enTour,html.enTour body{overflow:hidden}
 
 .numF{display:flex;gap:8px;margin:0 0 10px}.numF input{flex:1;min-width:0}.numF .btn{min-height:44px;padding:0 14px}
 .shPl{display:flex;align-items:center;gap:10px}.shPl input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);text-align:right;padding:6px 0}.shPl input:focus{outline:none}
+#maj{position:fixed;z-index:70;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translate(-50%,-140%);display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 8px 8px 16px;border-radius:14px;font-size:14px;box-shadow:0 8px 24px #0005;transition:transform .25s;width:max-content;max-width:92vw}
+#maj.vu{transform:translate(-50%,0)}
+#maj button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:8px 12px;background:#fff;color:var(--navy);cursor:pointer}
+@media(prefers-reduced-motion:reduce){#maj{transition:none}}
 </style>
 </head>
 <body>
@@ -666,6 +670,7 @@ html.enTour,html.enTour body{overflow:hidden}
 </div></div>
 
 <div id="msg" role="status"></div>
+<div id="maj" role="status" aria-hidden="true"><span>Mise à jour disponible</span><button type="button" id="majB" tabindex="-1">Mettre à jour</button></div>
 <div id="tour" hidden><div class="tourSpot" id="tourSpot"></div><div class="tourG" id="tourG" hidden aria-hidden="true"><span>👆</span></div><div class="tourBulle" id="tourB" role="dialog" aria-live="polite"><div class="tourN" id="tourN"></div><b id="tourT"></b><p id="tourP"></p><div class="tourBtns"><button type="button" class="mini" id="tourX">Quitter</button><span style="flex:1"></span><button type="button" class="btn ghost" id="tourPrec">‹</button><button type="button" class="btn" id="tourSuiv">Suivant ›</button></div></div></div>
 <script>
 {
@@ -1975,6 +1980,38 @@ $("presO").addEventListener("click", () => {
 });
 }
 
+
+// ---- mise à jour automatique : compare la date de publication de la page chargée à celle du site
+(() => {
+  if (location.protocol !== "https:") return;
+  const charge = Date.parse(document.lastModified); // date « Last-Modified » de la version affichée
+  let cachee = 0, verif = 0;
+  async function nouvelle() {
+    if (Date.now() - verif < 30000) return false; verif = Date.now();
+    try {
+      const r = await fetch(location.pathname, {method: "HEAD", cache: "no-store"});
+      const lm = Date.parse(r.headers.get("last-modified") || "");
+      return r.ok && lm > 0 && charge > 0 && lm - charge > 1000;
+    } catch { return false; }
+  }
+  async function appliquer() {
+    try { sessionStorage.setItem("placebu_maj", String(Date.now())); } catch {}
+    try { await fetch(location.pathname, {cache: "reload"}); } catch {} // remplace l'ancienne page dans le cache de l'iPhone
+    location.reload();
+  }
+  function bandeau() { const b = document.getElementById("maj"); b.classList.add("vu"); b.setAttribute("aria-hidden", "false"); document.getElementById("majB").tabIndex = 0; }
+  document.getElementById("majB").addEventListener("click", appliquer);
+  let recent = 0; try { recent = +sessionStorage.getItem("placebu_maj") || 0; } catch {}
+  // À l'ouverture : si l'iPhone a affiché une ancienne copie, on recharge tout de suite (une fois, pour éviter une boucle).
+  nouvelle().then((n) => { if (!n) return; if (Date.now() - recent > 60000) appliquer(); else bandeau(); });
+  // Au retour dans l'app (l'iPhone la garde souvent ouverte en arrière-plan) et toutes les 30 min.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { cachee = Date.now(); return; }
+    const longtemps = cachee && Date.now() - cachee > 5 * 60000;
+    nouvelle().then((n) => { if (n) (longtemps ? appliquer() : bandeau()); });
+  });
+  setInterval(() => { if (!document.hidden) nouvelle().then((n) => n && bandeau()); }, 30 * 60000);
+})();
 </script>
 </body>
 </html>
