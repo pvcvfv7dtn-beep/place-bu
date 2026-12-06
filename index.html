@@ -322,7 +322,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planJTt{flex:1;display:grid;justify-items:center;text-align:center}.planJTt b{font:700 22px Outfit,Inter,sans-serif}.planJTt span{color:var(--mute);font-size:14px}
 .planNav{border:0;background:var(--sheet);color:var(--ink);width:38px;height:38px;border-radius:50%;font:600 24px/1 Inter,sans-serif;box-shadow:0 1px 3px #0002;display:grid;place-items:center;padding:0 0 3px}
 .planNav:disabled{opacity:.3}
-.planJPile{position:relative;display:grid}
+.planJPile{position:relative;display:grid;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .planJPile>.planJW{grid-area:1/1}
 #planJW{touch-action:pan-y;will-change:transform;position:relative;user-select:none;-webkit-user-select:none}
 .planFond{transform:scale(.95) translateY(10px);opacity:.55;background:var(--room)}
@@ -350,6 +350,9 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .occLeg,.planJ.occ .planLeg{display:none}.planJ.occ .occLeg{display:grid;gap:8px}
 .occAide{text-align:center;margin:0;font-size:12.5px}.planJ.occ .occAide{display:none}
 .occMsg{margin:0;text-align:center;font-size:13px;color:var(--mute)}.occMsg:empty{display:none}
+/* message de chargement posé sur le plan : il ne pousse plus le sélecteur de plage (qui sautait sous le doigt) */
+.planJPile>.occMsg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;pointer-events:none;width:max-content;max-width:90%;background:var(--sheet);color:var(--ink);padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px #0f1f3626}
+.planJ{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))} /* scrollIntoView garde le détail au-dessus de la barre du bas */
 .planLive .sv{transition:fill .25s,stroke .25s}
 .planLive .sv.oc-g{fill:#c9f0d3;stroke:#34b35a}
 .planLive .sv.oc-b1{fill:#d6e9ff;stroke:#60a5fa}
@@ -457,14 +460,13 @@ html.enTour,html.enTour body{overflow:hidden}
     <div id="planJ" class="planJ">
       <button type="button" class="planHaut" id="planHaut" aria-label="Revenir à mes places"><span>⌃</span> Mes places</button>
       <div class="planJT"><button type="button" class="planNav" id="planP" aria-label="Jour précédent">‹</button><div class="planJTt"><b id="planJTi">BU aujourd'hui</b><span id="planJH"></span></div><button type="button" class="planNav" id="planS" aria-label="Jour suivant">›</button></div>
-      <div class="planJPile"><div class="planJW planFond" aria-hidden="true"></div><div class="planJW" id="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div></div>
+      <div class="planJPile"><div class="planJW planFond" aria-hidden="true"></div><div class="planJW" id="planJW"><svg class="plan planLive" id="planL" viewBox="30 350 1300 1215" role="img" aria-label="Plan de la grande salle avec les places occupées par les profils"></svg></div><p class="occMsg" id="occMsg" role="status"></p></div>
       <div class="planDots" id="planDots" role="group" aria-label="Choisir le jour"></div>
-      <p class="occMsg" id="occMsg" role="status"></p>
-      <div class="occDet card" id="occDet" hidden aria-live="polite"></div>
-      <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
       <div class="occLeg"><div class="plage"><span>Plage</span><select id="plD" aria-label="Début de la plage"></select><span id="plA" hidden>→</span><select id="plF" hidden aria-label="Fin de la plage"></select></div>
       <div class="leg2" id="legJ"><span><i class="oc oc-g"></i>Libre toute la journée</span><span><i class="oc oc-b1"></i>Libre 8h30–10h</span><span><i class="oc oc-b2"></i>Libre 10h–13h</span><span><i class="oc oc-o1"></i>Libre 13h–16h</span><span><i class="oc oc-o2"></i>Libre 16h–19h30</span><span><i class="oc oc-r"></i>Jamais libre avant 20h</span></div>
       <div class="leg2" id="legP" hidden><span><i class="oc oc-g"></i>Libre sur toute la plage</span><span><i class="oc oc-o1"></i>Très libre</span><span><i class="oc oc-o2"></i>Un peu libre</span><span><i class="oc oc-r"></i>Pas libre</span></div></div>
+      <div class="occDet card" id="occDet" hidden aria-live="polite"></div>
+      <div class="leg2 planLeg"><span><i class="pv"></i>Sur place</span><span><i class="pv plus"></i>Arrive plus tard</span><span><i class="pv moi"></i>Toi</span></div>
       <p class="aide occAide">Glisse vers le haut sur le plan pour afficher les places libres (touche ensuite une place pour son détail), et pareil pour revenir.</p>
       <div id="planJL" class="planJL"></div>
     </div>
@@ -904,23 +906,27 @@ function chargerOcc(jour) {
 }
 const PLAGE_H = Array.from({length: 25}, (_, i) => hm(510 + i * 30)); // 8h30 → 20h30
 function rendrePlageUI() {
-  $("plD").innerHTML = `<option value="">Toute la journée</option>` + PLAGE_H.slice(0, -1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
-  $("plD").value = occPlage ? occPlage[0] : "";
-  $("plF").hidden = $("plA").hidden = !occPlage;
+  // options construites une seule fois (début) ou seulement quand le début change (fin) : ne jamais réécrire un menu qu'on est en train de toucher
+  const D = $("plD"), F = $("plF");
+  if (!D.options.length) D.innerHTML = `<option value="">Toute la journée</option>` + PLAGE_H.slice(0, -1).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
+  if (occPlage && !PLAGE_H.includes(occPlage[0])) occPlage = null; // plage enregistrée invalide (ancienne version)
+  const v = occPlage ? occPlage[0] : ""; if (D.value !== v) D.value = v;
+  F.hidden = $("plA").hidden = !occPlage;
   if (occPlage) { // la fin ne propose que des heures après le début : plus de choix impossible
-    $("plF").innerHTML = PLAGE_H.filter(t => mn(t) > mn(occPlage[0])).map(t => `<option value="${t}">${hh(t)}</option>`).join("");
-    $("plF").value = occPlage[1];
+    if (F.dataset.de !== occPlage[0]) { F.dataset.de = occPlage[0]; F.innerHTML = PLAGE_H.filter(t => mn(t) > mn(occPlage[0])).map(t => `<option value="${t}">${hh(t)}</option>`).join(""); }
+    if (F.value !== occPlage[1]) F.value = occPlage[1];
   }
   $("legJ").hidden = !!occPlage; $("legP").hidden = !occPlage;
 }
 function majPlage(e) {
-  const d = $("plD").value;
+  const d = $("plD").value, avant = JSON.stringify(occPlage);
   if (!d) occPlage = null;
   else {
     let f = e?.target?.id === "plF" ? $("plF").value : (occPlage?.[1] || "");
     if (!f || mn(f) <= mn(d)) f = hm(Math.min(mn(d) + 180, 1230)); // début changé : on garde la fin si elle reste après, sinon début + 3 h
     occPlage = [d, f];
   }
+  if (JSON.stringify(occPlage) === avant) return; // rien n'a changé
   try { localStorage.setItem("placebu_plage", JSON.stringify(occPlage)); } catch {}
   rendrePlageUI(); rendrePlanJour();
 }
@@ -1007,7 +1013,7 @@ const bloque = () => page !== "acc" || document.querySelector("dialog[open], .fe
 let g0 = null;
 addEventListener("touchstart", e => {
   g0 = null; if (bloque() || e.touches.length > 1) return;
-  const t = e.target; if (t.closest && t.closest("input,textarea,select,#nav,.fab,.planDots,.planNav,#planHaut,#planJW")) return; // la barre du bas et les boutons restent de simples appuis
+  const t = e.target; if (t.closest && t.closest("input,textarea,select,#nav,.fab,.planDots,.planNav,#planHaut,.planJPile")) return; // la barre du bas et les boutons restent de simples appuis
   g0 = {x: e.touches[0].clientX, y: e.touches[0].clientY, bas: !surPlan && basDePage(), haut: surPlan && hautDuPlan()};
 }, {passive: true});
 addEventListener("touchmove", e => {
@@ -1034,13 +1040,17 @@ addEventListener("wheel", e => {
 $("versPlan").addEventListener("click", () => voirPlan(true));
 // glisser la carte du plan : à gauche = jour suivant, à droite = jour précédent
 const carte = $("planJW");
+let jourFin = null; // changement de jour en cours d'animation
 function changerJour(sens, cible) {
+  jourFin?.(); // un 2e glissement (ou appui) pendant l'animation : on termine la 1re tout de suite, sinon le 2e jour était perdu
   const n = cible ?? planDec + sens; if (n < 0 || n > PLAN_MAX) { carte.animate([{transform: "none"}, {transform: `translateX(${-sens * 14}px)`}, {transform: "none"}], {duration: 260, easing: "ease-out"}); return; }
   const sortie = carte.animate([{transform: carte.style.transform || "none", opacity: 1}, {transform: `translateX(${-sens * 120}%) rotate(${-sens * 14}deg)`, opacity: 0}], {duration: 240, easing: "ease-in", fill: "forwards"});
-  sortie.onfinish = () => {
+  const fin = () => {
+    if (jourFin !== fin) return; jourFin = null;
     planDec = n; carte.style.transform = ""; rendrePlanJour(); sortie.cancel();
     carte.animate([{transform: "scale(.94) translateY(10px)", opacity: .4}, {transform: "none", opacity: 1}], {duration: 260, easing: "cubic-bezier(.2,.8,.3,1.1)"});
   };
+  jourFin = fin; sortie.onfinish = fin;
 }
 // barre des ronds : appui = aller à ce jour ; glisser le long de la barre = la date suit le doigt.
 // Toute la bande (et pas seulement le rond de 8 px) réagit, pour viser facilement au doigt.
@@ -1048,7 +1058,7 @@ let frotte = null;
 const rondProche = (x) => { let n = 0, dmin = 1e9; $("planDots").querySelectorAll("[data-dec]").forEach((b, i) => { const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)); if (d < dmin) { dmin = d; n = i; } }); return n; };
 $("planDots").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button) return;
-  frotte = {id: e.pointerId, x: e.clientX, bouge: false};
+  jourFin?.(); frotte = {id: e.pointerId, x: e.clientX, bouge: false};
   try { $("planDots").setPointerCapture(e.pointerId); } catch {}
   $("planDots").classList.add("frotte"); e.preventDefault();
 });
@@ -1064,7 +1074,7 @@ const finFrotte = e => {
   if (e.type === "pointerup" && !f.bouge) { const n = rondProche(e.clientX); if (n !== planDec) changerJour(n > planDec ? 1 : -1, n); }
 };
 $("planDots").addEventListener("pointerup", finFrotte); $("planDots").addEventListener("pointercancel", finFrotte);
-for (const id of ["plD", "plF"]) { $(id).addEventListener("change", majPlage); $(id).addEventListener("input", majPlage); }
+for (const id of ["plD", "plF"]) $(id).addEventListener("change", majPlage);
 $("planP").addEventListener("click", () => changerJour(-1));
 $("planS").addEventListener("click", () => changerJour(1));
 // loupe : appui maintenu 1 s → tout le cadre du plan zoome autour du doigt ; en gardant le doigt posé,
@@ -1095,12 +1105,15 @@ carte.addEventListener("touchmove", e => { if (loupe && e.cancelable) e.preventD
 carte.addEventListener("contextmenu", e => e.preventDefault());
 
 let cg = null;
-carte.addEventListener("pointerdown", e => {
+// les gestes partent de toute la pile (carte + carte de fond) : pendant qu'une carte s'envole, le glissement suivant tombe sur le fond et doit compter quand même
+const pile = carte.parentNode;
+pile.addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button) return;
+  jourFin?.(); // la carte précédente finit de partir : le nouveau geste part du bon jour
   cg = {x: e.clientX, y: e.clientY, id: e.pointerId, h: null, lx: e.clientX, ly: e.clientY};
   const moi = cg; cg.t = setTimeout(() => { if (cg !== moi || cg.h !== null) return; cg.h = "loupe"; try { carte.setPointerCapture(moi.id); } catch {} ouvrirLoupe(moi.lx, moi.ly); }, 1000);
 });
-carte.addEventListener("pointermove", e => {
+pile.addEventListener("pointermove", e => {
   if (!cg || e.pointerId !== cg.id) return;
   const py = cg.ly, pt = cg.lt || e.timeStamp; cg.lx = e.clientX; cg.ly = e.clientY; cg.lt = e.timeStamp;
   if (cg.h === "loupe") { placerLoupe(e.clientX, e.clientY); return; }
@@ -1131,7 +1144,7 @@ const finCarte = e => {
   if (Math.abs(dx) > 70) changerJour(dx < 0 ? 1 : -1);
   else { carte.animate([{transform: carte.style.transform}, {transform: "none"}], {duration: 200, easing: "ease-out"}); carte.style.transform = ""; }
 };
-carte.addEventListener("pointerup", finCarte); carte.addEventListener("pointercancel", finCarte);
+pile.addEventListener("pointerup", finCarte); pile.addEventListener("pointercancel", finCarte);
 $("planHaut").addEventListener("click", () => voirPlan(false));
 
 function rendreAlertes() {
