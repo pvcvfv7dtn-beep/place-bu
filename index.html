@@ -330,7 +330,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .planDots button{position:relative;flex:0 0 auto;width:8px;height:8px;border-radius:50%;border:0;padding:0;background:light-dark(#c9d5e3,#2a4466);color:light-dark(#5b6b7f,#9aabc0);font:600 4.4px/8px Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2px;transition:.2s}
 .planDots button::after{content:"";position:absolute;inset:-11px -3px}
 .planDots button.on{width:26px;border-radius:4px;background:var(--sky);color:#fff}
-.planDots{touch-action:none;user-select:none;-webkit-user-select:none;padding:10px 0;margin:-8px 0 -6px;cursor:pointer}
+.planDots{touch-action:none;user-select:none;-webkit-user-select:none;padding:12px 0;margin:-6px 0 -6px;cursor:pointer}
 .planDots button{pointer-events:none}
 .planDots.frotte button.on{transform:scale(1.25);box-shadow:0 2px 8px #3aa0e066;transition:width .2s,background .2s}
 .avPlus{position:relative;display:grid;place-items:center;border:1.5px dashed light-dark(#b9c6d6,#3a5578);background:transparent;color:var(--mute);font-size:24px;font-weight:300;overflow:hidden;cursor:pointer}
@@ -365,7 +365,11 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .oc.oc-g{background:#c9f0d3;border-color:#34b35a}.oc.oc-b1{background:#d6e9ff;border-color:#60a5fa}.oc.oc-b2{background:#93bdf7;border-color:#1d4ed8}
 .oc.oc-o1{background:#ffe2c2;border-color:#fb923c}.oc.oc-o2{background:#fdb47a;border-color:#c2410c}.oc.oc-r{background:#f7a8a8;border-color:#d12a2a}
 .plage{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--mute)}
-.plage select{min-height:40px;padding:4px 10px;border-radius:10px;font-size:16px;width:auto;touch-action:manipulation}
+.plage{padding-top:6px}
+/* iPhone : sans appearance:none, Safari ignore la hauteur et le menu fait ~29 px, collé à la rangée des jours. On le rend grand (44 px) et bien séparé. */
+.plage select{-webkit-appearance:none;appearance:none;min-height:46px;padding:0 38px 0 16px;border-radius:12px;font-size:17px;width:auto;touch-action:manipulation;background:var(--sheet) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 12 12%27%3E%3Cpath d=%27M3 4.5l3 3 3-3%27 fill=%27none%27 stroke=%27%238a9bb0%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") no-repeat right 12px center/14px;box-shadow:0 1px 3px #0f1f3614;cursor:pointer}
+/* la carte du plan (calque à part à cause de will-change) passait PAR-DESSUS le haut de la rangée des jours : la rangée et la plage repassent devant */
+.planDots,.occLeg{position:relative;z-index:1}
 .occDet{padding:12px 14px;display:grid;gap:8px}
 .occDT{display:flex;justify-content:space-between;align-items:center}.occDT b{font:700 18px Outfit,Inter,sans-serif}
 .occDT .ico{border:0;background:none;color:var(--mute);font-size:16px;width:32px;height:32px}
@@ -995,10 +999,15 @@ function calePage() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) re
   pa.style.minHeight = Math.max(0, innerHeight - (pa.getBoundingClientRect().top + scrollY) - nav - 8) + "px"; }
 addEventListener("resize", calePage);
 const planEl = $("planJ"); document.body.appendChild(planEl); // hors de <main> : écran fixe indépendant
-let surPlan = false, planOcc = false, planSeq = 0;
+let surPlan = false, planOcc = false, planSeq = 0, planY = 0;
 function voirPlan(v, garderJour) {
   v = !!v && page === "acc"; if (v === surPlan) return;
-  surPlan = v; planOcc = true; const my = ++planSeq; setTimeout(() => { if (my === planSeq) planOcc = false; }, 520);
+  surPlan = v; planOcc = true; const my = ++planSeq;
+  // iPhone (Safari) : si la page derrière reste défilée vers le bas, les zones tactiles du plan (fixe) sont décalées
+  // et un appui sur « Plage » tombait sur la ligne du dessous. Une fois le plan affiché, on remet la page derrière en haut
+  // (invisible, le plan la couvre), puis on la replace au même endroit en revenant à Mes places.
+  if (v) planY = scrollY;
+  setTimeout(() => { if (my !== planSeq) return; planOcc = false; if (surPlan && scrollY) scrollTo(0, 0); }, 520);
   if (v && garderJour) { /* retour depuis un autre onglet : même jour qu'avant */ }
   else if (v) { planEl.scrollTop = 0;
     // depuis le calendrier : ouvrir le plan sur le jour sélectionné (s'il est dans la fenêtre 0..PLAN_MAX)
@@ -1006,6 +1015,7 @@ function voirPlan(v, garderJour) {
     if (vueAcc === "cal" && calSel) { for (let i = 0; i <= PLAN_MAX; i++) if (plus(auj(), i) === calSel) { cible = i; break; } }
     if (planDec !== cible) { planDec = cible; rendrePlanJour(); } }
   document.documentElement.classList.toggle("surPlan", v);
+  if (!v && planY) { scrollTo(0, planY); planY = 0; }
 }
 const basDePage = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
 const hautDuPlan = () => planEl.scrollTop <= 1;
