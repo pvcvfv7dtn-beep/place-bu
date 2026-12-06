@@ -148,6 +148,8 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 .siege.choisi text{fill:#06223a;font-weight:700}
 .siege.absent{cursor:not-allowed}.siege.absent rect{fill:transparent;stroke-dasharray:4 3}.siege.absent text{fill:var(--mute)}
 .siege:focus-visible{outline:none}.siege:focus-visible rect{stroke:var(--acc);stroke-width:4}
+.siege.evite rect{fill:light-dark(#ffd9d6,#5a1f1c);stroke:#d23b30}.siege.evite text{fill:light-dark(#8a1810,#ffb4ad);font-weight:700}
+.pick.evit{background:light-dark(#ffd9d6,#5a1f1c);color:light-dark(#8a1810,#ffb4ad);padding-left:10px}
 .rang{fill:var(--acc)}.rangt{font:700 13px Inter,sans-serif;fill:#2a1100;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .aide{font-size:13px;color:var(--mute);margin:0}
 /* détail d'une réservation */
@@ -533,6 +535,7 @@ html.enTour,html.enTour body{overflow:hidden}
         <div class="sauveL"><div class="sauve" id="sauve" aria-live="polite"></div><button type="button" class="btn" id="sauveB" hidden style="min-height:38px">Enregistrer</button></div>
       </div>
       <button type="button" class="row" id="favB"><span>Places favorites<small id="favS">Aucune</small></span><span class="chev">›</span></button>
+      <button type="button" class="row" id="evitB"><span>Places à éviter<small id="evitS">Aucune</small></span><span class="chev">›</span></button>
       <button type="button" class="row" id="copR" aria-expanded="false"><span>Places favorites des copains<small id="copS">Aucune</small></span><span class="chev" id="copE">›</span></button>
       <div class="sous" id="copZ" hidden>
         <details class="copMenu"><summary>Afficher : <span id="copQui"></span></summary><div id="copCoches" class="copCoches"></div></details>
@@ -725,13 +728,13 @@ function rendrePlan() {
   const dispo = new Set((data?.places || []).map(p => norm(p.numero)));
   const tables = RANGEES.flatMap(r => (r.cols || [0,1,2,3,4,5]).map(c => { const [x,w] = COLS[c]; return `<rect class="table" x="${x-4}" y="${r.y-42}" width="${w+8}" height="84" rx="8"/>`; })).join("");
   const s = SIEGES.map(st => {
-    const absent = data && !dispo.has(String(st.num)); const rang = choix.indexOf(String(st.num));
-    return `<g class="siege${absent ? " absent" : ""}${rang >= 0 ? " choisi" : ""}" data-num="${st.num}" tabindex="${absent ? -1 : 0}" role="button" aria-pressed="${rang >= 0}" aria-label="Place ${st.num}${absent ? ", non réservable" : ""}">
+    const absent = data && !dispo.has(String(st.num)); const rang = choix.indexOf(String(st.num)), ev = planPour === "evit";
+    return `<g class="siege${absent ? " absent" : ""}${rang >= 0 ? (ev ? " evite" : " choisi") : ""}" data-num="${st.num}" tabindex="${absent ? -1 : 0}" role="button" aria-pressed="${rang >= 0}" aria-label="Place ${st.num}${absent ? ", non réservable" : ""}">
       <rect x="${st.x+2}" y="${st.y}" width="${st.w-4}" height="34" rx="5"/><text x="${st.x+st.w/2}" y="${st.y+17}">${st.num}</text>
-      ${rang >= 0 ? `<circle class="rang" cx="${st.x+st.w-6}" cy="${st.y+2}" r="11"/><text class="rangt" x="${st.x+st.w-6}" y="${st.y+2}">${rang+1}</text>` : ""}</g>`;
+      ${rang >= 0 && !ev ? `<circle class="rang" cx="${st.x+st.w-6}" cy="${st.y+2}" r="11"/><text class="rangt" x="${st.x+st.w-6}" y="${st.y+2}">${rang+1}</text>` : ""}</g>`;
   }).join("");
   $("plan").innerHTML = `<path class="salle" d="M50 400 H640 V365 H770 V400 H1300 V1540 H50 Z"/><text class="lbl" x="705" y="392">↑ Branleurs</text><text class="lbl" x="675" y="1175">Allée centrale</text>${tables}${s}${planPour === "fav" || planPour === "cop" ? `<g class="copB">${SIEGES.map(badgeCopains).join("")}</g>` : ""}`;
-  $("choix").innerHTML = choix.length ? choix.map((n, i) => `<button type="button" class="pick" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}"><i>${i+1}</i>Place ${esc(n)} <span>✕</span></button>`).join("")
+  $("choix").innerHTML = choix.length ? (planPour === "evit" ? [...choix].sort((a, b) => a - b) : choix).map((n, i) => planPour === "evit" ? `<button type="button" class="pick evit" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}">Place ${esc(n)} <span>✕</span></button>` : `<button type="button" class="pick" data-num="${esc(n)}" aria-label="Retirer la place ${esc(n)}"><i>${i+1}</i>Place ${esc(n)} <span>✕</span></button>`).join("")
     : `<span class="aide">Aucune place choisie.</span>`;
 }
 // ---- places favorites des copains (prénom, avatar, places : rien d'autre n'est partagé)
@@ -763,13 +766,20 @@ function basculerPlace(num) { const i = choix.indexOf(num); if (i >= 0) choix.sp
 $("plan").addEventListener("click", (e) => { if (planPour === "cop") return; const g = e.target.closest(".siege"); if (g && !g.classList.contains("absent")) basculerPlace(g.dataset.num); });
 $("plan").addEventListener("keydown", (e) => { if (planPour === "cop") return; if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest(".siege"); if (!g || g.classList.contains("absent")) return; e.preventDefault(); basculerPlace(g.dataset.num); });
 $("choix").addEventListener("click", (e) => { const p = e.target.closest(".pick"); if (p) basculerPlace(p.dataset.num); });
-function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : pour === "cop" ? "Favorites des copains" : pour === "shot" ? "Ma place pour le shotgun" : "Places pour cette réservation";
-  const lect = pour === "cop"; $("planOk").hidden = lect; $("choix").hidden = lect; $("numF").hidden = lect; $("numI").value = ""; $("planAide").textContent = lect ? "Les 3 places préférées de chaque copain coché (choisis qui afficher dans Réglages)." : "Touche les places dans ton ordre de préférence. En pointillés : places non réservables.";
+function ouvrirPlan(pour, depart) { planPour = pour; choix = [...depart]; $("fPlanT").textContent = pour === "fav" ? "Mes places favorites" : pour === "evit" ? "Places à éviter" : pour === "cop" ? "Favorites des copains" : pour === "shot" ? "Ma place pour le shotgun" : "Places pour cette réservation";
+  const lect = pour === "cop"; $("planOk").hidden = lect; $("choix").hidden = lect; $("numF").hidden = lect; $("numI").value = ""; $("planAide").textContent = lect ? "Les 3 places préférées de chaque copain coché (choisis qui afficher dans Réglages)." : pour === "evit" ? "Touche les places que tu préfères ne pas avoir. Le robot ne les prend que s'il n'y a vraiment rien d'autre. En pointillés : places non réservables." : "Touche les places dans ton ordre de préférence. En pointillés : places non réservables.";
   rendrePlan(); ouvrirFeuille("fPlan"); }
 $("planOk").addEventListener("click", async () => {
   if (planPour === "fav") {
     let def; try { def = ids(choix); } catch (err) { return toast(err.message); }
-    if (await enregistrerReglages({places_defaut: def}, "Places favorites enregistrées ✓")) fermerFeuille("fPlan");
+    const ev = (data.reglages.places_eviter || []).filter(id => !def.includes(String(id)));
+    const retirees = (data.reglages.places_eviter || []).length - ev.length;
+    if (await enregistrerReglages({places_defaut: def, places_eviter: ev}, retirees ? `Places favorites enregistrées ✓ (${retirees > 1 ? `${retirees} places retirées` : "1 place retirée"} des places à éviter)` : "Places favorites enregistrées ✓")) fermerFeuille("fPlan");
+  } else if (planPour === "evit") {
+    let ev; try { ev = ids(choix); } catch (err) { return toast(err.message); }
+    const def = (data.reglages.places_defaut || []).filter(id => !ev.includes(String(id)));
+    const retirees = (data.reglages.places_defaut || []).length - def.length;
+    if (await enregistrerReglages({places_eviter: ev, places_defaut: def}, retirees ? `Places à éviter enregistrées ✓ (${retirees > 1 ? `${retirees} places retirées` : "1 place retirée"} des favorites)` : "Places à éviter enregistrées ✓")) fermerFeuille("fPlan");
   } else if (planPour === "shot") { shPlaces = [...choix]; sauverShP(); fermerFeuille("fPlan"); rendreShP();
   } else { res.places = [...choix]; res.ou = choix.length ? "plan" : res.ou === "plan" ? defautOu() : res.ou; fermerFeuille("fPlan"); rendreRes(); }
 });
@@ -1416,6 +1426,8 @@ function rendreReglages() {
   majSauve();
   const fav = (r.places_defaut || []).map(numDe);
   $("favS").textContent = fav.length ? `${fav.join(", ")} · utilisées quand tu choisis « Mes favorites »` : "Aucune · choisis-les une fois sur le plan";
+  const evit = (r.places_eviter || []).map(numDe).sort((a, b) => a - b);
+  $("evitS").textContent = evit.length ? `${evit.join(", ")} · prises seulement en dernier recours` : "Aucune · le robot n'en écarte aucune";
   rendreCopains();
   setSw($("robot"), r.actif); setSw($("simulation"), r.simulation);
   const j = r.confiance_jusqua ? new Date(r.confiance_jusqua) : null;
@@ -1461,6 +1473,7 @@ function basculerRobot() {
 $("robot").addEventListener("click", basculerRobot);
 $("simulation").addEventListener("click", () => { const s = !data.reglages.simulation; enregistrerReglages({simulation: s}, s ? "Mode test : rien ne sera réservé pour de vrai." : "Mode réel : le robot réserve pour de vrai."); });
 $("favB").addEventListener("click", () => ouvrirPlan("fav", (data.reglages.places_defaut || []).map(numDe)));
+$("evitB").addEventListener("click", () => ouvrirPlan("evit", (data.reglages.places_eviter || []).map(numDe)));
 let compteVu = false;
 $("compteR").addEventListener("click", () => { $("compteD").hidden = !$("compteD").hidden; rendreReglages(); });
 $("confR").addEventListener("click", () => { $("confD").hidden = !$("confD").hidden; });
