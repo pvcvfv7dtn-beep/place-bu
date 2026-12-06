@@ -585,7 +585,7 @@ html.enTour,html.enTour body{overflow:hidden}
         <p class="aide" style="margin:0">Le lien contient la clé de ton profil : garde-le pour toi. La 1re fois, Safari demande l'accès à la caméra : choisis « Autoriser ».</p>
       </div>
       <button type="button" class="row" id="qrB"><span>Relier un autre appareil<small>QR code à scanner depuis l'autre téléphone</small></span><span class="chev">›</span></button>
-      <div class="sous" id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div><div id="qrI" class="qr"></div></div><p class="aide">Sur l'iPhone : la 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
+      <div class="sous" id="qrZ" hidden style="text-align:center;font-size:14px;color:var(--mute)"><div><div id="qrI" class="qr" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none"></div></div><p class="aide">Sur l'iPhone : la 1re fois, scanne avec l'appareil photo et ouvre le lien dans Safari, puis Partager › « Sur l'écran d'accueil ». Ouvre ensuite l'app depuis son icône et touche « Scanner le QR code ». Ce code donne accès à ton profil : ne le montre à personne.</p></div>
       <button type="button" class="row" id="scan2B"><span>Scanner un QR code<small>Pour passer ce téléphone sur un autre profil</small></span><span class="chev">📷</span></button>
       <div class="sous" id="scan2Z" hidden><div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="scan2V" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:18%;border:3px solid var(--sky);border-radius:18px;box-shadow:0 0 0 999px #0007"></div></div></div>
       <p id="scan2S" class="aide" role="status" style="margin:0 0 6px"></p>
@@ -1791,6 +1791,14 @@ $("rcC").addEventListener("click", async () => {
   catch { prompt("Copie ce lien :", lien); }
 });
 $("qrB").addEventListener("click", () => { if (!CLE) return; $("qrZ").hidden = !$("qrZ").hidden; if (!$("qrZ").hidden) dessinerQR($("qrI"), lienDe(CLE)); });
+// appui long sur le QR code : copie discrètement le lien d'appariement (copie au relâcher, seul moment autorisé par Safari)
+(() => { let t0 = 0; const q = $("qrI");
+  const copier = async () => { try { await navigator.clipboard.writeText(lienDe(CLE)); toast("Lien copié : garde-le pour toi."); } catch { prompt("Copie ce lien :", lienDe(CLE)); } };
+  q.addEventListener("pointerdown", () => { t0 = Date.now(); });
+  q.addEventListener("pointerup", () => { if (CLE && t0 && Date.now() - t0 >= 500) copier(); t0 = 0; });
+  q.addEventListener("pointercancel", () => { t0 = 0; });
+  q.addEventListener("contextmenu", (e) => e.preventDefault());
+})();
 if (!CLE || CLE === CLE_INTEGREE) $("oublier").hidden = true;
 $("oublier").addEventListener("click", () => {
   if ($("oublier").dataset.ok !== "1") { $("oublier").dataset.ok = "1"; $("oublier").firstElementChild.firstChild.textContent = "Confirmer : délier cet appareil ?"; return; }
