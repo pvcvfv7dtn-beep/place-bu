@@ -1178,7 +1178,12 @@ const finCarte = e => {
 pile.addEventListener("pointerup", finCarte); pile.addEventListener("pointercancel", finCarte);
 $("planHaut").addEventListener("click", () => voirPlan(false));
 
-let gardeT;
+let gardeT, dernierRetour = 0;
+// retour dans l'app (notification « Tu restes à la place… » touchée, téléphone rallumé) : état à jour tout de suite
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !data || saisie || Date.now() - dernierRetour < 5000) return;
+  dernierRetour = Date.now(); charger().catch(() => {});
+});
 function rendreAlertes() {
   const r = data.reglages, A = auj(), al = [];
   if (!r.email) al.push(["a-warn", "Renseigne ton e-mail universitaire", "La BU n'accepte que les adresses @u-bordeaux.fr.", `<button type="button" class="btn acc" data-al="regl">Ouvrir les réglages</button>`]);
@@ -1202,7 +1207,9 @@ function rendreAlertes() {
     else al.push(["a-info", `Reste à la place ${P} jusqu'à ${hh(g.fin)}${j}`, `La place ${P} est libre aussi de ${hh(g.debut)} à ${hh(g.fin)} : pas besoin de changer pour la ${Q}. Touche « Garder ma place », puis annule ta réservation ${hh(g.debut)} place ${Q} dans l'e-mail Affluences : je reprends la ${P} juste après.`,
       `<button type="button" class="btn acc" data-al="garderGo" data-id="${g.id}">Garder ma place</button><button type="button" class="btn ghost" data-al="garderNon" data-id="${g.id}">Non merci</button>`, false, true]);
   }
-  clearTimeout(gardeT); if ((data.propositions || []).some(g => g.statut === "attente")) gardeT = setTimeout(() => { if (!document.hidden && !saisie) charger().catch(() => {}); }, 8000);
+  // en attente de ton annulation : on recharge souvent, pour que la carte disparaisse dès que la place est réservée
+  clearTimeout(gardeT);
+  if ((data.propositions || []).some(g => g.statut === "attente")) gardeT = setTimeout(() => { if (!document.hidden && !saisie) charger().catch(() => {}); }, 5000);
   if (r.confiance_jusqua) { const j = new Date(r.confiance_jusqua), jours = (j - Date.now()) / 864e5;
     if (jours < 3) al.push(["a-info", `La confirmation automatique expire le ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}`, "Au prochain e-mail Affluences, colle son lien « Confirmer » dans Réglages pour la renouveler.", `<button type="button" class="btn ghost" data-al="conf">Ouvrir</button>`]); }
   $("alertes").innerHTML = al.map(([k, t, p, b, , plein]) => plein ? `<div class="alerte ${k}"><b>${esc(t)}</b><p>${esc(p)}</p><div class="acts">${b}</div></div>`
