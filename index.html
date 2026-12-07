@@ -165,6 +165,7 @@ select,input[type=text],input[type=email],input[type=url]{min-height:44px;border
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:15.5px}
 .card>.row:first-child,.card>div:first-child>.row:first-child{border-top:0}
 .row small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
+.row select.dMin{width:auto;min-height:36px;padding:0 10px;font-size:15px;flex:none}
 .row .ok{color:var(--ok);font-weight:600;font-size:13px;white-space:nowrap}
 .sous{display:grid;gap:10px;padding:0 0 14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -494,6 +495,10 @@ html.enTour,html.enTour body{overflow:hidden}
     <div class="ioG"><div class="ioR shPl"><span>Place</span><input type="text" id="shP" inputmode="numeric" autocomplete="off" placeholder="N'importe où" aria-label="Numéro de place pour le shotgun"><button type="button" class="ioLien" id="shPlan" aria-label="Choisir sur le plan">🗺️ Plan</button></div></div>
     <div class="ioF" id="shPS">Tape un numéro (ou plusieurs, séparés par des virgules) ou choisis sur le plan. Vide : n'importe quelle place libre.</div>
 
+    <div class="ioH">Durée minimum</div>
+    <div class="ioG"><label class="ioR">À la même place<select id="shMin" class="dMinSel" aria-label="Durée minimum à la même place"></select></label></div>
+    <div class="ioF" id="shMinS"></div>
+
     <div class="ioH ioHx"><span>Mes horaires</span><button type="button" class="ioLien" id="shMod">Modifier</button></div>
     <div class="ioG"><div id="shFav"></div>
       <div class="recap" id="shEd" hidden style="display:grid;gap:8px;margin-top:10px"><input type="text" id="shEdN" maxlength="24" placeholder="Nom (ex. Après-midi longue)">
@@ -551,6 +556,7 @@ html.enTour,html.enTour body{overflow:hidden}
     <div class="card" style="padding-top:4px;padding-bottom:4px">
       <div class="row"><span>Robot actif<small id="robotS">Réserve à minuit, 7 jours avant, et réessaie le jour même</small></span><button type="button" class="sw" id="robot" role="switch" aria-checked="false" aria-label="Robot actif"></button></div>
       <div class="row"><span>Mode test<small>Fait semblant : vérifie tout sans rien réserver</small></span><button type="button" class="sw" id="simulation" role="switch" aria-checked="false" aria-label="Mode test"></button></div>
+      <div class="row"><span>Durée minimum à la même place<small id="dMinS"></small></span><select id="dMin" class="dMin dMinSel" aria-label="Durée minimum à la même place"></select></div>
       <div id="confZ">
         <button type="button" class="row" id="confR"><span>Confirmation automatique<small id="confS"></small></span><span id="confE" class="chev">›</span></button>
         <div class="sous" id="confD" hidden>
@@ -1434,6 +1440,7 @@ function rendreReglages() {
   const evit = (r.places_eviter || []).map(numDe).sort((a, b) => a - b);
   $("evitS").textContent = evit.length ? `${evit.join(", ")} · prises seulement en dernier recours` : "Aucune · le robot n'en écarte aucune";
   rendreCopains();
+  rendreDMin();
   setSw($("robot"), r.actif); setSw($("simulation"), r.simulation);
   const j = r.confiance_jusqua ? new Date(r.confiance_jusqua) : null;
   $("confS").textContent = j ? `Active jusqu'au ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}` : "Inactive · colle le lien d'un e-mail Affluences";
@@ -1477,6 +1484,19 @@ function basculerRobot() {
 }
 $("robot").addEventListener("click", basculerRobot);
 $("simulation").addEventListener("click", () => { const s = !data.reglages.simulation; enregistrerReglages({simulation: s}, s ? "Mode test : rien ne sera réservé pour de vrai." : "Mode réel : le robot réserve pour de vrai."); });
+// durée minimum à la même place (réglage personnel, utilisé par le shotgun et les réservations programmées)
+const dTxt = (n) => `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}`;
+const DMIN = [60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480];
+for (const id of ["dMin", "shMin"]) $(id).innerHTML = DMIN.map(n => `<option value="${n}">${dTxt(n)}${n === 60 ? " (par défaut)" : ""}</option>`).join("");
+function rendreDMin() {
+  const n = data?.reglages?.duree_min || 60;
+  for (const id of ["dMin", "shMin"]) if (document.activeElement !== $(id)) $(id).value = String(n);
+  const t = n > 60 ? `Pas de place de moins de ${dTxt(n)} : si aucune place n'est libre ${dTxt(n)} d'affilée, le robot laisse ce morceau vide plutôt que d'enchaîner des petites places` : "Le robot accepte des places d'1 h minimum, quitte à changer souvent de place";
+  $("dMinS").textContent = n > 60 ? `${dTxt(n)} · shotgun et réservations programmées` : "1 h · shotgun et réservations programmées";
+  $("shMinS").textContent = t + ". S'applique aussi aux réservations programmées.";
+}
+for (const id of ["dMin", "shMin"]) $(id).addEventListener("change", () => { const n = +$(id).value;
+  enregistrerReglages({duree_min: n}, n > 60 ? `Durée minimum : ${dTxt(n)} à la même place ✓` : "Durée minimum : 1 h (par défaut) ✓"); });
 $("favB").addEventListener("click", () => ouvrirPlan("fav", (data.reglages.places_defaut || []).map(numDe)));
 $("evitB").addEventListener("click", () => ouvrirPlan("evit", (data.reglages.places_eviter || []).map(numDe)));
 let compteVu = false;
