@@ -1044,26 +1044,27 @@ addEventListener("resize", calePage);
 (function vvRecale() {
   const vv = window.visualViewport, html = document.documentElement;
   if (!vv || !("ontouchend" in document) || !/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) return;
-  let dec = 0, att = 0, rq = 0;
+  // Le bug ne vient qu'après le clavier : rien n'est corrigé tant qu'aucun champ de saisie n'a été fermé.
+  // Sans ça, le rebond élastique en bas de page était pris pour le bug et la barre s'écrasait sous l'écran.
+  const SAISIE = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]),textarea,select,[contenteditable]";
+  let arme = false, dec = 0, att = 0, rq = 0;
   const poser = d => { dec = d; if (d) html.style.setProperty("--vvDecal", d + "px"); else html.style.removeProperty("--vvDecal"); };
+  const ecart = () => { const nav = $("nav"), r = nav && !nav.hidden ? nav.getBoundingClientRect() : null;
+    return Math.round(vv.offsetTop + vv.height - (r && r.height ? r.bottom - dec : innerHeight)); };
+  const rebond = () => scrollY < 0 || scrollY + innerHeight > html.scrollHeight + 1; // élastique en haut ou en bas de page
+  const valable = d => d > 1 && d < vv.height * .6 && vv.scale < 1.05 && !document.activeElement?.matches?.(SAISIE);
   const mesurer = () => { rq = 0;
-    const nav = $("nav"), r = nav && !nav.hidden ? nav.getBoundingClientRect() : null;
-    const basMiseEnPage = r && r.height ? r.bottom - dec : innerHeight;
-    const d = Math.round(vv.offsetTop + vv.height - basMiseEnPage);
-    const clavier = document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable]");
-    const ok = d > 1 && !clavier && vv.scale < 1.05 && d < vv.height * .6;
-    if (!ok) { clearTimeout(att); att = 0; if (dec) poser(0); return; }
+    if (!arme || rebond()) return; // pendant le rebond, on ne touche à rien
+    const d = ecart();
+    if (!valable(d)) { clearTimeout(att); att = 0; if (dec) poser(0); return; }
     if (d === dec || att) return;
-    att = setTimeout(() => { att = 0; mesurer2(); }, 200); // l'écart doit tenir 200 ms (sinon c'est l'animation du clavier)
+    att = setTimeout(() => { att = 0; if (rebond()) return; const d2 = ecart(); if (valable(d2)) poser(d2); else if (dec) poser(0); }, 250); // l'écart doit tenir (sinon c'est l'animation du clavier)
   };
-  const mesurer2 = () => { const nav = $("nav"), r = nav && !nav.hidden ? nav.getBoundingClientRect() : null;
-    const d = Math.round(vv.offsetTop + vv.height - (r && r.height ? r.bottom - dec : innerHeight));
-    if (d > 1 && d < vv.height * .6) poser(d); else if (dec) poser(0); };
   const plus_tard = () => { if (!rq) rq = requestAnimationFrame(mesurer); };
   vv.addEventListener("resize", plus_tard); vv.addEventListener("scroll", plus_tard);
   addEventListener("scroll", plus_tard, {passive: true}); addEventListener("resize", plus_tard);
   addEventListener("pageshow", plus_tard); document.addEventListener("visibilitychange", plus_tard);
-  document.addEventListener("focusout", () => { setTimeout(plus_tard, 350); setTimeout(plus_tard, 800); });
+  document.addEventListener("focusout", e => { if (!e.target?.matches?.(SAISIE)) return; arme = true; setTimeout(plus_tard, 350); setTimeout(plus_tard, 800); });
   document.addEventListener("focusin", plus_tard);
 })();
 const planEl = $("planJ"); document.body.appendChild(planEl); // hors de <main> : écran fixe indépendant
