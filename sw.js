@@ -11,7 +11,7 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
     const url = e.notification.data?.url || "./";
-    for (const w of ws) if ("focus" in w) { if (/[?&]presence=1/.test(url)) w.postMessage({ presence: true }); return w.focus(); }
+    for (const w of ws) if ("focus" in w) { if (/[?&]presence=1/.test(url)) w.postMessage({ presence: true }); if (/[?&]garder=1/.test(url)) w.postMessage({ garder: true }); return w.focus(); }
     return self.clients.openWindow(url);
   }));
 });

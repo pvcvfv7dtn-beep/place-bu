@@ -1178,6 +1178,7 @@ const finCarte = e => {
 pile.addEventListener("pointerup", finCarte); pile.addEventListener("pointercancel", finCarte);
 $("planHaut").addEventListener("click", () => voirPlan(false));
 
+let gardeT;
 function rendreAlertes() {
   const r = data.reglages, A = auj(), al = [];
   if (!r.email) al.push(["a-warn", "Renseigne ton e-mail universitaire", "La BU n'accepte que les adresses @u-bordeaux.fr.", `<button type="button" class="btn acc" data-al="regl">Ouvrir les réglages</button>`]);
@@ -1190,9 +1191,22 @@ function rendreAlertes() {
      <div id="alZ" hidden style="display:flex;gap:8px;width:100%"><input type="url" id="alL" placeholder="Colle le lien ici" autocomplete="off" inputmode="url"><button type="button" class="btn acc" data-al="confirmer">OK</button></div>`]);
   for (const c of data.creneaux.filter(c => c.jour >= A && c.statut === "conflit"))
     al.push(["a-ko", `Déjà réservé ailleurs · ${court(c.jour)} ${hh(c.debut)}–${hh(c.fin)}`, "Tu as déjà une réservation Affluences sur ces horaires, faite hors du robot. Annule-la avec le lien de l'e-mail Affluences si tu veux que le robot s'en charge.", `<button type="button" class="btn ghost" data-det="${c.id}">Voir</button>`]);
+  // garder sa place au créneau suivant / ta place s'est libérée (proposé par le robot, voir notifications)
+  for (const g of data.propositions || []) {
+    const P = nomCourt(g.place), Q = nomCourt(g.place_quittee || ""), j = g.jour === A ? "" : ` · ${court(g.jour)}`;
+    if (g.type === "prolonger") al.push(["a-info", `Ta place ${P} s'est libérée${j}`, `Elle est libre de ${hh(g.debut)} à ${hh(g.fin)}. Tu peux la prolonger sans changer de place.`,
+      `<button type="button" class="btn acc" data-al="garderGo" data-id="${g.id}">Prolonger jusqu'à ${esc(hh(g.fin))}</button><button type="button" class="btn ghost" data-al="garderNon" data-id="${g.id}">Non merci</button>`, false, true]);
+    else if (g.statut === "attente") { const t = g.attente_jusqua ? new Date(g.attente_jusqua).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}).replace(":", "h") : "";
+      al.push(["a-warn", `Annule ta réservation ${hh(g.debut)} place ${Q}${j}`, `Ouvre l'e-mail Affluences de ta réservation ${hh(g.debut)}–${hh(g.fin)} place ${Q} et touche « Annuler ». Dès que l'annulation est visible, je réserve la place ${P} à la place (en quelques secondes). Je guette jusqu'à ${t}. Si la ${P} est prise avant, je reprends ta ${Q}.`,
+        `<button type="button" class="btn ghost" data-al="garderNon" data-id="${g.id}">Arrêter (je garde la ${esc(Q)})</button>`, false, true]); }
+    else al.push(["a-info", `Reste à la place ${P} jusqu'à ${hh(g.fin)}${j}`, `La place ${P} est libre aussi de ${hh(g.debut)} à ${hh(g.fin)} : pas besoin de changer pour la ${Q}. Touche « Garder ma place », puis annule ta réservation ${hh(g.debut)} place ${Q} dans l'e-mail Affluences : je reprends la ${P} juste après.`,
+      `<button type="button" class="btn acc" data-al="garderGo" data-id="${g.id}">Garder ma place</button><button type="button" class="btn ghost" data-al="garderNon" data-id="${g.id}">Non merci</button>`, false, true]);
+  }
+  clearTimeout(gardeT); if ((data.propositions || []).some(g => g.statut === "attente")) gardeT = setTimeout(() => { if (!document.hidden && !saisie) charger().catch(() => {}); }, 8000);
   if (r.confiance_jusqua) { const j = new Date(r.confiance_jusqua), jours = (j - Date.now()) / 864e5;
     if (jours < 3) al.push(["a-info", `La confirmation automatique expire le ${j.toLocaleDateString("fr-FR", {day:"numeric", month:"long"})}`, "Au prochain e-mail Affluences, colle son lien « Confirmer » dans Réglages pour la renouveler.", `<button type="button" class="btn ghost" data-al="conf">Ouvrir</button>`]); }
-  $("alertes").innerHTML = al.map(([k, t, p, b]) => `<div class="alerte ${k} compact" title="${esc(p)}"><p><b>${esc(t)}</b></p>${b}</div>`).join("");
+  $("alertes").innerHTML = al.map(([k, t, p, b, , plein]) => plein ? `<div class="alerte ${k}"><b>${esc(t)}</b><p>${esc(p)}</p><div class="acts">${b}</div></div>`
+    : `<div class="alerte ${k} compact" title="${esc(p)}"><p><b>${esc(t)}</b></p>${b}</div>`).join("");
   $("alertes").hidden = !al.length;
   const n = al.filter(a => a[0] === "a-warn" || a[0] === "a-ko").length;
   $("nbAct").hidden = !n; $("nbAct").textContent = n;
@@ -1207,6 +1221,14 @@ $("alertes").addEventListener("click", async (e) => {
   else if (k === "conf") { allerA("regl"); $("confD").hidden = false; $("confL").focus(); }
   else if (k === "vu") { for (const id of b.dataset.ids.split(",")) vus.add(id); try { localStorage.setItem("placebu_confirmees", JSON.stringify([...vus])); } catch {} rendre(); }
   else if (k === "confirmer") confirmerLien($("alL").value, b);
+  else if (k === "garderGo" || k === "garderNon") {
+    const g = (data.propositions || []).find(x => String(x.id) === b.dataset.id);
+    b.disabled = true;
+    await action(() => appel(k === "garderGo" ? "garder_go" : "garder_non", {id: +b.dataset.id}),
+      k === "garderNon" ? (g?.statut === "attente" ? "D'accord, je ne touche à rien." : "D'accord.")
+      : g?.type === "prolonger" ? `Place ${nomCourt(g.place)} prolongée ✓` : `C'est parti : annule maintenant ta réservation ${hh(g?.debut || "")} place ${nomCourt(g?.place_quittee || "")} dans l'e-mail Affluences.`);
+    b.disabled = false;
+  }
   else if (k === "coller") {
     let t = ""; try { t = (await navigator.clipboard.readText()).trim(); } catch {}
     if (/^https?:\/\//.test(t)) return confirmerLien(t, b);
@@ -1969,7 +1991,11 @@ function majRebours() {
 setInterval(majRebours, 1000);
 let presSeq = 0, presDemarrage = /[?&]presence=1/.test(location.search);
 if (presDemarrage) try { history.replaceState(null, "", location.pathname); } catch {}
-navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.presence && data) { if (page !== "acc") allerA("acc"); ouvrirPresence(); } });
+navigator.serviceWorker?.addEventListener("message", (e) => {
+  if (e.data?.presence && data) { if (page !== "acc") allerA("acc"); ouvrirPresence(); }
+  if (e.data?.garder && data) { if (page !== "acc") allerA("acc"); charger().then(() => scrollTo({top: 0, behavior: "smooth"})).catch(() => {}); }
+});
+if (/[?&]garder=1/.test(location.search)) try { history.replaceState(null, "", location.pathname + location.hash); } catch {} // ouvert depuis « Reste à ta place » : les cartes sont en haut de l'accueil
 function ouvrirPresence() {
   if (!$("fPres").hidden) return;
   const c = resaDuMoment(), r = c ? reelles(c)[0] : null;
