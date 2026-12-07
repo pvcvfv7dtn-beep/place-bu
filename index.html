@@ -47,7 +47,11 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:man
 .pill{border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .p-on{background:#1f9d5533;color:#7be3a6}.p-off{background:#ffffff1f;color:#d4deea}.p-test{background:#ff7a1a33;color:#ffb27a}
 /* pages */
-main.wrap{padding-top:14px;padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+main.wrap{padding-top:14px;padding-bottom:96px}
+/* iPhone (iOS 26) : une barre « position:fixed » en bas dérive quand la FENÊTRE défile (bug WebKit 297779 et voisins).
+   Coquille d'app : la fenêtre ne défile jamais ; seul #defil défile, et la barre d'onglets est posée en dessous, dans le flux. */
+html{height:100%;overflow:hidden}body{height:100%;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+#defil{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
 .page{display:grid;gap:12px}
 .card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 18px light-dark(#0f1f360d,#0005)}
 .alerte{display:grid;gap:4px;border-radius:18px;padding:14px 16px;border:1px solid}
@@ -81,7 +85,7 @@ main.wrap{padding-top:14px;padding-bottom:calc(170px + env(safe-area-inset-botto
 .btn:disabled{opacity:.5;cursor:default}
 .fab{position:fixed;z-index:21;right:max(16px,calc(50% - 304px));bottom:calc(84px + env(safe-area-inset-bottom));min-height:56px;border:0;border-radius:18px;background:var(--acc);color:#2a1100;font:700 18px Outfit,Inter,sans-serif;padding:0 22px;box-shadow:0 8px 22px #ff7a1a66}
 /* barre du bas */
-.nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;background:light-dark(#ffffffee,#0c1829ee);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav{position:relative;flex:none;z-index:20;display:flex;justify-content:center;gap:8px;background:light-dark(#ffffffee,#0c1829ee);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tab{flex:0 1 200px;display:grid;justify-items:center;gap:2px;border:0;background:none;border-radius:12px;padding:6px 4px;min-height:54px;font:600 12.5px Inter,sans-serif;color:var(--mute);position:relative}
 .tab svg{width:24px;height:24px}
 .tab[aria-selected=true]{color:var(--skyd)}
@@ -279,7 +283,7 @@ main.wrap{padding-top:10px}
 .pageA{display:flex;flex-direction:column;gap:inherit}
 .planLive .svn{fill:light-dark(#8a9bb0,#6f86a6);font:600 15px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 main.wrap{transition:transform .5s cubic-bezier(.6,0,.2,1),opacity .5s}
-html.surPlan,html.surPlan body{overflow:hidden;overscroll-behavior:none}
+html.surPlan,html.surPlan body,html.surPlan #defil{overflow:hidden;overscroll-behavior:none}
 html.surPlan main.wrap{transform:translateY(-30vh);opacity:.4}
 html.surPlan .fab{opacity:0;pointer-events:none}
 .fab{transition:opacity .3s}
@@ -315,12 +319,10 @@ html.surPlan .fab{opacity:0;pointer-events:none}
 .pageA>.versPlan{display:flex;align-items:center;gap:6px;align-self:flex-start;padding:10px 4px;font-size:15px}
 .pageA>.versPlan span{font-size:20px}
 html.surPlan .planJ{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.6,0,.2,1),visibility 0s}
-html:has(#pAccueil:not([hidden])) main.wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+html:has(#pAccueil:not([hidden])) main.wrap{padding-bottom:8px}
 .pageA>.versPlan{min-height:58px}
 .pageA>.versPlan{margin-top:auto}
-html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
-/* iPhone (iOS 26) : recale la barre d'onglets, « ＋ Réserver » et les messages quand Safari décale l'écran (voir vvRecale) */
-.nav,.fab,#msg{translate:0 var(--vvDecal,0px)}
+html:not(.surPlan):has(#pAccueil:not([hidden])) #defil{overscroll-behavior-y:auto}
 .sauveL{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px}
 .sauveI{font-size:13px;vertical-align:1px}.sauveI.modif{color:var(--acc)}
 .planJT{align-items:center;gap:6px;padding:0}
@@ -387,7 +389,7 @@ html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
 .presAide{display:block;width:100%;text-align:left;margin:-2px 0 8px;padding:8px 6px;border:0;background:none;color:var(--acc);font:600 14px Inter,sans-serif;cursor:pointer}.presAide small{font-weight:400;color:var(--mut,#6b7a8c)}
 #fPres{touch-action:none;overscroll-behavior:contain}
 #fPres .fermer{touch-action:manipulation;position:relative}#fPres .fermer::after{content:"";position:absolute;inset:-14px}
-html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
+html:has(#fPres:not([hidden])) body,html:has(#fPres:not([hidden])) #defil{overflow:hidden;touch-action:none}
 .copMenu{border:1px solid var(--line);border-radius:12px;padding:0 12px}.copMenu summary{padding:10px 0;cursor:pointer;font-size:14.5px;list-style:none}.copMenu summary::after{content:" ⌄";color:var(--mute)}
 .copMenu summary span{font-weight:600}.copCoches{display:grid;gap:2px;padding:0 0 8px;max-height:220px;overflow:auto}
 .copC{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}.copC input{width:20px;height:20px;accent-color:var(--acc)}.copC .av{width:28px;height:28px;font-size:15px}
@@ -415,7 +417,7 @@ html:has(#fPres:not([hidden])) body{overflow:hidden;touch-action:none}
 .tourBulle b{font-size:18px;display:block;margin:2px 0 4px}.tourBulle p{margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--mute)}
 .tourN{font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.04em}
 .tourBtns{display:flex;gap:8px;align-items:center}.tourBtns .btn{min-height:40px;padding:0 16px}
-html.enTour,html.enTour body{overflow:hidden}
+html.enTour,html.enTour body,html.enTour #defil{overflow:hidden}
 
 .tourG{position:fixed;width:56px;height:56px;pointer-events:none;z-index:1;transition:left .35s,top .35s}
 .tourG span{display:block;font-size:44px;line-height:56px;text-align:center;filter:drop-shadow(0 4px 10px #000a)}
@@ -440,6 +442,7 @@ html.enTour,html.enTour body{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="defil">
 <header class="top"><div class="wrap">
   <h1 id="titre">Mes places BU</h1>
   <button type="button" class="etat" id="etat"><span class="pill p-off" id="pill">Connexion…</span><span id="etatS"></span></button>
@@ -619,6 +622,7 @@ html.enTour,html.enTour body{overflow:hidden}
     </div>
   </section>
 </main>
+</div>
 
 <button type="button" class="fab" id="fab" hidden>＋ Réserver</button>
 <nav class="nav" id="nav" hidden>
@@ -696,6 +700,7 @@ const PRESETS0 = [["Matin","09:00","13:00"],["Après-midi","14:00","18:00"],["Jo
 let PRESETS = PRESETS0.map(x => [...x]);
 try { const m = JSON.parse(localStorage.getItem("placebu_horaires") || "null"); if (Array.isArray(m) && m.length === 4) PRESETS = m; } catch {}
 const $ = (id) => document.getElementById(id);
+const DEF = $("defil"); // seul élément qui défile (voir « Coquille d'app » dans le CSS)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const parse = (s) => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
@@ -1033,40 +1038,12 @@ function rendrePlanJour() {
 }
 // ---- « Mes places » en deux écrans, comme le dashboard : la page 1 s'arrête net sur « Plan de la BU » (fin de page) ;
 // un NOUVEAU geste vers le bas, commencé en bas de page, fait glisser le plan par-dessus. En haut du plan, un geste vers le haut ramène.
+// iPhone : en ouvrant le clavier, iOS peut faire glisser la fenêtre elle-même ; on la remet en place à la fermeture.
+document.addEventListener("focusout", () => setTimeout(() => { if (scrollY || document.documentElement.scrollTop) scrollTo(0, 0); }, 300));
 function calePage() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) return;
-  const nav = $("nav")?.offsetHeight || 72;
-  pa.style.minHeight = Math.max(0, innerHeight - (pa.getBoundingClientRect().top + scrollY) - nav - 8) + "px"; }
+  const haut = pa.getBoundingClientRect().top - DEF.getBoundingClientRect().top + DEF.scrollTop; // la barre du bas est sous #defil : rien à retirer
+  pa.style.minHeight = Math.max(0, DEF.clientHeight - haut - 16) + "px"; }
 addEventListener("resize", calePage);
-// iPhone (iOS 26) : après la fermeture du clavier, Safari laisse parfois le bas de la mise en page plus haut que le bas
-// réellement visible (bug WebKit 297779). Tout ce qui est fixé en bas (barre d'onglets, ＋ Réserver) remonte alors au milieu
-// de l'écran pendant le défilement. On mesure l'écart entre le bas visible (visualViewport) et le bas de la barre,
-// puis on redescend ces éléments d'autant. Rien ne bouge tant qu'un champ a le clavier, ni pendant un zoom.
-(function vvRecale() {
-  const vv = window.visualViewport, html = document.documentElement;
-  if (!vv || !("ontouchend" in document) || !/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) return;
-  // Le bug ne vient qu'après le clavier : rien n'est corrigé tant qu'aucun champ de saisie n'a été fermé.
-  // Sans ça, le rebond élastique en bas de page était pris pour le bug et la barre s'écrasait sous l'écran.
-  const SAISIE = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]),textarea,select,[contenteditable]";
-  let arme = false, dec = 0, att = 0, rq = 0;
-  const poser = d => { dec = d; if (d) html.style.setProperty("--vvDecal", d + "px"); else html.style.removeProperty("--vvDecal"); };
-  const ecart = () => { const nav = $("nav"), r = nav && !nav.hidden ? nav.getBoundingClientRect() : null;
-    return Math.round(vv.offsetTop + vv.height - (r && r.height ? r.bottom - dec : innerHeight)); };
-  const rebond = () => scrollY < 0 || scrollY + innerHeight > html.scrollHeight + 1; // élastique en haut ou en bas de page
-  const valable = d => d > 1 && d < vv.height * .6 && vv.scale < 1.05 && !document.activeElement?.matches?.(SAISIE);
-  const mesurer = () => { rq = 0;
-    if (!arme || rebond()) return; // pendant le rebond, on ne touche à rien
-    const d = ecart();
-    if (!valable(d)) { clearTimeout(att); att = 0; if (dec) poser(0); return; }
-    if (d === dec || att) return;
-    att = setTimeout(() => { att = 0; if (rebond()) return; const d2 = ecart(); if (valable(d2)) poser(d2); else if (dec) poser(0); }, 250); // l'écart doit tenir (sinon c'est l'animation du clavier)
-  };
-  const plus_tard = () => { if (!rq) rq = requestAnimationFrame(mesurer); };
-  vv.addEventListener("resize", plus_tard); vv.addEventListener("scroll", plus_tard);
-  addEventListener("scroll", plus_tard, {passive: true}); addEventListener("resize", plus_tard);
-  addEventListener("pageshow", plus_tard); document.addEventListener("visibilitychange", plus_tard);
-  document.addEventListener("focusout", e => { if (!e.target?.matches?.(SAISIE)) return; arme = true; setTimeout(plus_tard, 350); setTimeout(plus_tard, 800); });
-  document.addEventListener("focusin", plus_tard);
-})();
 const planEl = $("planJ"); document.body.appendChild(planEl); // hors de <main> : écran fixe indépendant
 let surPlan = false, planOcc = false, planSeq = 0, planY = 0;
 function voirPlan(v, garderJour) {
@@ -1075,8 +1052,8 @@ function voirPlan(v, garderJour) {
   // iPhone (Safari) : si la page derrière reste défilée vers le bas, les zones tactiles du plan (fixe) sont décalées
   // et un appui sur « Plage » tombait sur la ligne du dessous. Une fois le plan affiché, on remet la page derrière en haut
   // (invisible, le plan la couvre), puis on la replace au même endroit en revenant à Mes places.
-  if (v) planY = scrollY;
-  setTimeout(() => { if (my !== planSeq) return; planOcc = false; if (surPlan && scrollY) scrollTo(0, 0); }, 520);
+  if (v) planY = DEF.scrollTop;
+  setTimeout(() => { if (my !== planSeq) return; planOcc = false; if (surPlan && DEF.scrollTop) DEF.scrollTop = 0; }, 520);
   if (v && garderJour) { /* retour depuis un autre onglet : même jour qu'avant */ }
   else if (v) { planEl.scrollTop = 0;
     // depuis le calendrier : ouvrir le plan sur le jour sélectionné (s'il est dans la fenêtre 0..PLAN_MAX)
@@ -1084,9 +1061,9 @@ function voirPlan(v, garderJour) {
     if (vueAcc === "cal" && calSel) { for (let i = 0; i <= PLAN_MAX; i++) if (plus(auj(), i) === calSel) { cible = i; break; } }
     if (planDec !== cible) { planDec = cible; rendrePlanJour(); } }
   document.documentElement.classList.toggle("surPlan", v);
-  if (!v && planY) { scrollTo(0, planY); planY = 0; }
+  if (!v && planY) { DEF.scrollTop = planY; planY = 0; }
 }
-const basDePage = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+const basDePage = () => DEF.scrollTop + DEF.clientHeight >= DEF.scrollHeight - 2;
 const hautDuPlan = () => planEl.scrollTop <= 1;
 const bloque = () => page !== "acc" || document.querySelector("dialog[open], .feuille.ouverte, #det:not([hidden]), .voile:not([hidden])");
 let g0 = null;
@@ -1599,11 +1576,11 @@ $("profR").addEventListener("click", () => { $("profD").hidden = !$("profD").hid
 let planAuRetour = false;
 function allerA(p) { const etaitPlan = surPlan && page === "acc";
   if (p !== "acc") planAuRetour = etaitPlan || (planAuRetour && page !== "acc");
-  voirPlan(false); page = p; if (data) rendre(); scrollTo({top: 0});
+  voirPlan(false); page = p; if (data) rendre(); DEF.scrollTo({top: 0});
   if (p === "acc" && planAuRetour && tourI < 0) { planAuRetour = false; voirPlan(true, true); } }
 // réappuyer sur « Mes places » quand on y est déjà : bascule Liste ⇄ Calendrier (si le plan est ouvert, on le ferme d'abord)
 $("tAcc").addEventListener("click", () => {
-  if (page === "acc" && !surPlan) { vueAcc = vueAcc === "liste" ? "cal" : "liste"; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); scrollTo({top: 0, behavior: "smooth"}); return; }
+  if (page === "acc" && !surPlan) { vueAcc = vueAcc === "liste" ? "cal" : "liste"; try { localStorage.setItem("placebu_vue", vueAcc); } catch {} rendreVue(); DEF.scrollTo({top: 0, behavior: "smooth"}); return; }
   allerA("acc");
 });
 // barre du bas : on réagit dès que le doigt se lève (iOS avale parfois le « click » juste après un glissement ou pendant l'inertie)
@@ -2048,7 +2025,7 @@ let presSeq = 0, presDemarrage = /[?&]presence=1/.test(location.search);
 if (presDemarrage) try { history.replaceState(null, "", location.pathname); } catch {}
 navigator.serviceWorker?.addEventListener("message", (e) => {
   if (e.data?.presence && data) { if (page !== "acc") allerA("acc"); ouvrirPresence(); }
-  if (e.data?.garder && data) { if (page !== "acc") allerA("acc"); charger().then(() => scrollTo({top: 0, behavior: "smooth"})).catch(() => {}); }
+  if (e.data?.garder && data) { if (page !== "acc") allerA("acc"); charger().then(() => DEF.scrollTo({top: 0, behavior: "smooth"})).catch(() => {}); }
 });
 if (/[?&]garder=1/.test(location.search)) try { history.replaceState(null, "", location.pathname + location.hash); } catch {} // ouvert depuis « Reste à ta place » : les cartes sont en haut de l'accueil
 function ouvrirPresence() {
