@@ -319,6 +319,8 @@ html:has(#pAccueil:not([hidden])) main.wrap{padding-bottom:calc(76px + env(safe-
 .pageA>.versPlan{min-height:58px}
 .pageA>.versPlan{margin-top:auto}
 html:not(.surPlan):has(#pAccueil:not([hidden])) body{overscroll-behavior-y:auto}
+/* iPhone (iOS 26) : recale la barre d'onglets, « ＋ Réserver » et les messages quand Safari décale l'écran (voir vvRecale) */
+.nav,.fab,#msg{translate:0 var(--vvDecal,0px)}
 .sauveL{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px}
 .sauveI{font-size:13px;vertical-align:1px}.sauveI.modif{color:var(--acc)}
 .planJT{align-items:center;gap:6px;padding:0}
@@ -1028,6 +1030,35 @@ function calePage() { const pa = $("pageA"); if (!pa || $("pAccueil").hidden) re
   const nav = $("nav")?.offsetHeight || 72;
   pa.style.minHeight = Math.max(0, innerHeight - (pa.getBoundingClientRect().top + scrollY) - nav - 8) + "px"; }
 addEventListener("resize", calePage);
+// iPhone (iOS 26) : après la fermeture du clavier, Safari laisse parfois le bas de la mise en page plus haut que le bas
+// réellement visible (bug WebKit 297779). Tout ce qui est fixé en bas (barre d'onglets, ＋ Réserver) remonte alors au milieu
+// de l'écran pendant le défilement. On mesure l'écart entre le bas visible (visualViewport) et le bas de la barre,
+// puis on redescend ces éléments d'autant. Rien ne bouge tant qu'un champ a le clavier, ni pendant un zoom.
+(function vvRecale() {
+  const vv = window.visualViewport, html = document.documentElement;
+  if (!vv || !("ontouchend" in document) || !/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) return;
+  let dec = 0, att = 0, rq = 0;
+  const poser = d => { dec = d; if (d) html.style.setProperty("--vvDecal", d + "px"); else html.style.removeProperty("--vvDecal"); };
+  const mesurer = () => { rq = 0;
+    const nav = $("nav"), r = nav && !nav.hidden ? nav.getBoundingClientRect() : null;
+    const basMiseEnPage = r && r.height ? r.bottom - dec : innerHeight;
+    const d = Math.round(vv.offsetTop + vv.height - basMiseEnPage);
+    const clavier = document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable]");
+    const ok = d > 1 && !clavier && vv.scale < 1.05 && d < vv.height * .6;
+    if (!ok) { clearTimeout(att); att = 0; if (dec) poser(0); return; }
+    if (d === dec || att) return;
+    att = setTimeout(() => { att = 0; mesurer2(); }, 200); // l'écart doit tenir 200 ms (sinon c'est l'animation du clavier)
+  };
+  const mesurer2 = () => { const nav = $("nav"), r = nav && !nav.hidden ? nav.getBoundingClientRect() : null;
+    const d = Math.round(vv.offsetTop + vv.height - (r && r.height ? r.bottom - dec : innerHeight));
+    if (d > 1 && d < vv.height * .6) poser(d); else if (dec) poser(0); };
+  const plus_tard = () => { if (!rq) rq = requestAnimationFrame(mesurer); };
+  vv.addEventListener("resize", plus_tard); vv.addEventListener("scroll", plus_tard);
+  addEventListener("scroll", plus_tard, {passive: true}); addEventListener("resize", plus_tard);
+  addEventListener("pageshow", plus_tard); document.addEventListener("visibilitychange", plus_tard);
+  document.addEventListener("focusout", () => { setTimeout(plus_tard, 350); setTimeout(plus_tard, 800); });
+  document.addEventListener("focusin", plus_tard);
+})();
 const planEl = $("planJ"); document.body.appendChild(planEl); // hors de <main> : écran fixe indépendant
 let surPlan = false, planOcc = false, planSeq = 0, planY = 0;
 function voirPlan(v, garderJour) {
