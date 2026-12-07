@@ -1026,9 +1026,9 @@ function rendrePlanJour() {
   for (const g of vis) { const k = (g.moi ? "1" : "0") + g.nom; if (!parP.has(k)) parP.set(k, {moi: g.moi, nom: g.nom, av: g.av, cr: []}); parP.get(k).cr.push(g); }
   const pers = [...parP.values()].sort((p, q) => (q.moi - p.moi) || p.cr[0].debut.localeCompare(q.cr[0].debut));
   for (const p of pers) p.cr = p.cr.reduce((a, g) => { const z = a[a.length - 1];
-    if (z && z.place === g.place && mn(g.debut) <= mn(z.fin)) { if (mn(g.fin) > mn(z.fin)) z.fin = g.fin; } else a.push({...g}); return a; }, []);
+    if (z && z.place === g.place && mn(g.debut) <= mn(z.fin)) { if (mn(g.fin) > mn(z.fin)) z.fin = g.fin; z.det.push(g); } else a.push({...g, det: [g]}); return a; }, []);
   $("planJL").innerHTML = vis.length ? `<div class="ioG">${pers.map(p => { const pt = tard(p.cr[0]);
-    return `<div class="ioR planP${pt ? " plus" : ""}">${avatarHtml(p.av, p.nom, p.moi ? "moi" : "")}<span style="flex:1">${esc(p.moi ? `${p.nom} (toi)` : p.nom)}${pt ? `<small>arrive plus tard</small>` : ""}${p.cr.map(g => `<small class="planC${tard(g) && !pt ? " plus" : ""}">place ${esc(nomCourt(g.place))} · ${hh(g.debut)}–${hh(g.fin)}</small>`).join("")}</span></div>`; }).join("")}</div>`
+    return `<div class="ioR planP${pt ? " plus" : ""}">${avatarHtml(p.av, p.nom, p.moi ? "moi" : "")}<span style="flex:1">${esc(p.moi ? `${p.nom} (toi)` : p.nom)}${pt ? `<small>arrive plus tard</small>` : ""}${p.cr.map(g => `<small class="planC${tard(g) && !pt ? " plus" : ""}">place ${esc(nomCourt(g.place))} · ${hh(g.debut)}–${hh(g.fin)}${g.det.length > 1 ? ` (${g.det.map(x => `${hh(x.debut)}–${hh(x.fin)}`).join(", ")})` : ""}</small>`).join("")}</span></div>`; }).join("")}</div>`
     : `<div class="ioF" style="text-align:center">${planDec ? `Aucune réservation ${planDec === 1 ? "demain" : "le " + joli(A, {day: "numeric", month: "long"})}.` : "Aucune réservation en cours ou à venir aujourd'hui."}</div>`;
 }
 // ---- « Mes places » en deux écrans, comme le dashboard : la page 1 s'arrête net sur « Plan de la BU » (fin de page) ;
