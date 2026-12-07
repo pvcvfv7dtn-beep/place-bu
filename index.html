@@ -467,7 +467,7 @@ html.enTour,html.enTour body,html.enTour #defil{overflow:hidden}
       <div class="card" style="padding:12px 10px">
         <div class="mois" style="padding:0 4px 8px"><button type="button" class="ico" id="cPrec" aria-label="Mois précédent">‹</button><b id="cMois"></b><button type="button" class="ico" id="cSuiv" aria-label="Mois suivant">›</button></div>
         <div class="gcal" id="gcal"></div>
-        <div class="leg2"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-sim"></i>Testé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-part"></i>Incomplet</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
+        <div class="leg2" id="legC"><span><i class="b b-ok"></i>Réservé</span><span><i class="b b-sim"></i>Testé</span><span><i class="b b-warn"></i>À confirmer</span><span><i class="b b-part"></i>Incomplet</span><span><i class="b b-shot"></i>Shotgun</span><span><i class="b b-wait"></i>Programmé</span><span><i class="b b-ko"></i>Pas de place</span><span><i class="fe"></i>Férié</span></div>
       </div>
       <div id="cJour" class="page"></div>
     </div>
@@ -1325,6 +1325,10 @@ function rendreCal() {
     cases.push(`<button type="button" class="gj${d.getMonth() !== v.getMonth() ? " hors" : ""}${j < A ? " passe" : ""}${j === A ? " auj" : ""}${j === calSel ? " sel" : ""}${ferie(j) ? " ferie" : ""}" data-cj="${j}" aria-label="${esc(joli(j))}${ferie(j) ? `, férié : ${esc(ferie(j))}` : ""}${cr.length ? `, ${pl(cr.length, "créneau")}` : ""}"><span>${d.getDate()}</span>${ferie(j) ? `<em class="fer">${esc(ferie(j))}</em>` : ""}${cr.slice(0, ferie(j) ? 2 : 3).map(c => `<i class="b ${boite(c)}">${esc(hcourt(c.debut))}<br>${esc(hcourt(c.fin))}</i>`).join("")}${cr.length > (ferie(j) ? 2 : 3) ? `<i class="plusN">+${cr.length - (ferie(j) ? 2 : 3)}</i>` : ""}</button>`);
   }
   $("gcal").innerHTML = ["L","M","M","J","V","S","D"].map(x => `<div class="dw">${x}</div>`).join("") + cases.join("");
+  // légende : seulement les couleurs vraiment affichées ce mois-ci (cachée s'il n'y a rien)
+  let nLeg = 0; $("legC").querySelectorAll("span").forEach(s => { const i = s.querySelector("i"), b = [...i.classList].find(k => k.startsWith("b-"));
+    const vu = !!$("gcal").querySelector(b ? `.gj .${b}` : ".gj.ferie"); s.hidden = !vu; nLeg += vu; });
+  $("legC").hidden = !nLeg;
   const cr = data.creneaux.filter(c => c.jour === calSel).sort((a, b) => a.debut.localeCompare(b.debut));
   $("cJour").innerHTML = `<div class="jour">${esc(cap(joli(calSel)))}</div>` + (ferie(calSel) ? `<p class="aide ferieN">Jour férié (${esc(ferie(calSel))}) : la BU est en principe fermée.</p>` : "") + (cr.length ? `<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.map(ligne).join("")}</div>`
     : `<div class="vide"><b>Rien de prévu</b></div>`) + autresDuJour(calSel);
