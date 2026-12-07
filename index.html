@@ -1549,17 +1549,20 @@ $("robot").addEventListener("click", basculerRobot);
 $("simulation").addEventListener("click", () => { const s = !data.reglages.simulation; enregistrerReglages({simulation: s}, s ? "Mode test : rien ne sera réservé pour de vrai." : "Mode réel : le robot réserve pour de vrai."); });
 // durée minimum à la même place (réglage personnel, utilisé par le shotgun et les réservations programmées)
 const dTxt = (n) => `${Math.floor(n / 60)} h${n % 60 ? String(n % 60).padStart(2, "0") : ""}`;
-const DMIN = [60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480];
-for (const id of ["dMin", "shMin"]) $(id).innerHTML = DMIN.map(n => `<option value="${n}">${dTxt(n)}${n === 60 ? " (par défaut)" : ""}</option>`).join("");
+const SANS_MIN = 30; // 30 = « aucune durée minimum » (le robot accepte des morceaux de 30 min)
+const DMIN = [SANS_MIN, 60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480];
+for (const id of ["dMin", "shMin"]) $(id).innerHTML = DMIN.map(n => `<option value="${n}">${n === SANS_MIN ? "Aucune" : dTxt(n)}${n === 60 ? " (par défaut)" : ""}</option>`).join("");
 function rendreDMin() {
   const n = data?.reglages?.duree_min || 60;
   for (const id of ["dMin", "shMin"]) if (document.activeElement !== $(id)) $(id).value = String(n);
-  const t = n > 60 ? `Pas de place de moins de ${dTxt(n)} : si aucune place n'est libre ${dTxt(n)} d'affilée, le robot laisse ce morceau vide plutôt que d'enchaîner des petites places` : "Le robot accepte des places d'1 h minimum, quitte à changer souvent de place";
-  $("dMinS").textContent = n > 60 ? `${dTxt(n)} · shotgun et réservations programmées` : "1 h · shotgun et réservations programmées";
+  const t = n > 60 ? `Pas de place de moins de ${dTxt(n)} : si aucune place n'est libre ${dTxt(n)} d'affilée, le robot laisse ce morceau vide plutôt que d'enchaîner des petites places`
+    : n <= SANS_MIN ? "Aucun minimum : le robot prend même des places de 30 min pour boucher les trous, quitte à changer souvent de place"
+    : "Le robot accepte des places d'1 h minimum, quitte à changer souvent de place";
+  $("dMinS").textContent = `${n <= SANS_MIN ? "Aucune" : dTxt(n)} · shotgun et réservations programmées`;
   $("shMinS").textContent = t + ". S'applique aussi aux réservations programmées.";
 }
 for (const id of ["dMin", "shMin"]) $(id).addEventListener("change", () => { const n = +$(id).value;
-  enregistrerReglages({duree_min: n}, n > 60 ? `Durée minimum : ${dTxt(n)} à la même place ✓` : "Durée minimum : 1 h (par défaut) ✓"); });
+  enregistrerReglages({duree_min: n}, n > 60 ? `Durée minimum : ${dTxt(n)} à la même place ✓` : n <= SANS_MIN ? "Aucune durée minimum ✓" : "Durée minimum : 1 h (par défaut) ✓"); });
 $("favB").addEventListener("click", () => ouvrirPlan("fav", (data.reglages.places_defaut || []).map(numDe)));
 $("evitB").addEventListener("click", () => ouvrirPlan("evit", (data.reglages.places_eviter || []).map(numDe)));
 let compteVu = false;
