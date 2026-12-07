@@ -1277,7 +1277,9 @@ function rendreListe() {
   const jours = [...new Set(cr.map(c => c.jour))];
   $("liste").innerHTML = jours.map(j => {
     const t = j === A ? `Aujourd'hui · ${court(j)}` : j === plus(A, 1) ? `Demain · ${court(j)}` : court(j);
-    const aide = j === A && resaDuMoment() ? `<button type="button" class="presAide" id="presB">📷 Sur place ? Valide ta présence <span class="presT"></span> <small>(ou glisse vers la droite →)</small></button>` : "";
+    // aide « Sur place ? » : seulement tant que le tutoriel n'a pas été fait (ou pendant le tutoriel), aux heures de réservation
+    let tourVu = false; try { tourVu = localStorage.getItem("placebu_tour_vu") === "1"; } catch {}
+    const aide = j === A && resaDuMoment() && (!tourVu || tourI >= 0) ? `<button type="button" class="presAide" id="presB">📷 Sur place ? Valide ta présence <span class="presT"></span> <small>(ou glisse vers la droite →)</small></button>` : "";
     return `<div class="jour">${esc(t)}</div>${aide}<div class="card" style="padding-top:2px;padding-bottom:2px">${cr.filter(c => c.jour === j).map(c => { const [lab, cl] = statut(c);
       return `<button type="button" class="ligneR" data-det="${c.id}"><span><span class="h">${esc(hh(c.debut))}–${esc(hh(c.fin))}</span><div class="s">${esc(sousTitre(c))}</div></span><span class="st ${cl}">${esc(lab)}</span><span class="chev">›</span></button>`; }).join("")}</div>`;
   }).join("");
@@ -1857,7 +1859,7 @@ function tourPlacer(el, st = {}) {
   const bh = bu.offsetHeight || 190, bas = r.bottom + m + 14, haut = r.top - m - 14 - bh;
   bu.style.cssText = bas + bh < H - 10 ? `top:${bas}px` : `top:${Math.max(10, haut)}px`;
 }
-function tourFin() { tourI = -1; $("tour").hidden = true; voirPlan(false); document.documentElement.classList.remove("enTour"); try { localStorage.setItem("placebu_tour_vu", "1"); } catch {} }
+function tourFin() { tourI = -1; $("tour").hidden = true; voirPlan(false); document.documentElement.classList.remove("enTour"); try { localStorage.setItem("placebu_tour_vu", "1"); } catch {} if (data && page === "acc") rendre(); }
 $("tourGo").addEventListener("click", () => { tourI = 0; tourAller(0); });
 $("tourSuiv").addEventListener("click", () => tourAller(tourI + 1));
 $("tourPrec").addEventListener("click", () => { const p = tourI; tourI = tourI + 1; tourAller(p - 1); });
